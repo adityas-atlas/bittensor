@@ -1,0 +1,26 @@
+[project]
+name = "graft-subnet"
+version = "0.1.0"
+description = "Bittensor subnet for minimal security backports that strangers are paid to break"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["bittensor>=11.3,<12"]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-xdist", "hypothesis", "ruff"]
+
+[project.scripts]
+graft = "graft.cli:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["graft"]
+
+[tool.ruff]
+line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
