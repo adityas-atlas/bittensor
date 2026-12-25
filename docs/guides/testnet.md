@@ -1,57 +1,71 @@
-# Running FalsePass on the Bittensor testnet
+# Running Antipode on the Bittensor testnet
 
-The local demo (`python demo/run.py`) exercises the same code against a private chain. This guide puts it on the public testnet, which the hackathon requires. It has not yet been executed by the authors; the local-chain equivalent has.
+The same code runs in the local demo. **These steps have not been executed on the public testnet yet.**
+
+You need 6 small servers (1 CPU, 1 GB): one anchor and one miner in each of Frankfurt, Virginia and Singapore. The operator and the validator can share one more, or run on an anchor's server. Use different hosting companies where you can. Python 3.11 or newer, clocks synchronised.
 
 ## 1. Owner: register the subnet
 
-`btcli` ships with the `bittensor` package. Add `--dry-run` to preview any command.
-
 ```bash
 pip install -e .
-btcli wallet create -w falsepass-owner -H default
-btcli -n test subnets create -w falsepass-owner      # needs test TAO, prints the NetUID
-btcli -n test hparams start --netuid <NETUID> -w falsepass-owner
+btcli wallet create -w antipode-owner -H default
+btcli -n test subnets create -w antipode-owner      # needs test TAO, prints the NetUID
+btcli -n test hparams start --netuid <NETUID> -w antipode-owner
 ```
 
-Request test TAO in the Bittensor Discord. New subnets are rate limited network wide, so do this first.
+Ask for test TAO in the Bittensor Discord. New subnets are rate limited network wide, so do this first.
 
 ## 2. Publish the parameters
 
-Write `network.json`, commit it, and never edit a job that has opened. Every participant must load the same file.
+`network.json`, the same file for everyone:
 
 ```json
 {
  "netuid": 0,
  "round_blocks": 360,
- "jobs": [{"id": "jinja2-2.11.3-format-dunder", "opened": 0, "rounds": 60, "price": 100000}]
+ "operator": "http://<operator ip>:8080",
+ "pay_per_mib": 50000,
+ "regions": {
+  "europe":  {"at": [50.1, 8.7],   "limit_ms": 15},
+  "america": {"at": [39.0, -77.5], "limit_ms": 15},
+  "asia":    {"at": [1.35, 103.8], "limit_ms": 15}
+ }
 }
 ```
 
-`opened` is a round number: `current block // round_blocks + 1`. With 12 second blocks, 360 blocks is 72 minutes. `price` is out of 1,000,000 per round, paid for three rounds. Every validator starts judging at the first `opened` round, so anyone who joins later, or falls behind the node's pruning window (about 256 blocks), must point `--endpoint` at an archive node.
+`at` is where validators place their anchors. The program refuses regions so close, or limits so loose, that one copy could serve two. `pay_per_mib` is out of 1,000,000 per round. Lower it as stored data grows.
 
-## 3. Validators
+## 3. Anchors, three per validator
 
-```bash
-falsepass validator --network network.json --endpoint test --wallet <coldkey> --hotkey <hotkey>
+`anchors.json`, secret, on the validator and its anchors:
+
+```json
+{"secret": "<openssl rand -hex 32>",
+ "regions": {"europe": ["<ip>", 7001], "america": ["<ip>", 7001], "asia": ["<ip>", 7001]}}
 ```
 
-Linux, Python 3.13 and `bubblewrap`. Keep the signing key on a different host from the sandbox for anything beyond testnet: today both run in one process tree.
-
-## 4. Miners
-
-Register a hotkey, then run the free search or submit claims you prepared:
-
 ```bash
-falsepass claim my-claim.json                                    # settle it locally first
-falsepass miner --network network.json --endpoint test --wallet <coldkey> --claim my-claim.json
-falsepass miner --network network.json --endpoint test --wallet <coldkey>      # free search
+antipode anchor --anchors anchors.json
 ```
 
-A claim file holds `job`, `edits` and `x`, the input the answer is wrong on. See `examples/only-equals.json`.
+**Check your own anchor first.** Rent it from a host that names the city, and confirm with `ping` to a machine you trust nearby. Every claim rests on where the anchor stands.
 
-## 5. Add a job
+## 4. Operator, validator, miners
 
-1. Copy a folder in `jobs/`, pin the archives with `python tools/pin.py <package>==<version> [sdist]`, and write the rule and the reference answer.
-2. `python tools/require.py <job id>` records the official tests both right answers pass.
-3. `python tools/baseline.py <job id>` runs the free search. Large jobs take up to 20 minutes.
-4. `pytest tests/test_jobs.py -k <job id>`.
+```bash
+antipode operator  --wallet antipode-owner --folder operator --network network.json     # customers.json below
+antipode validator --wallet <w> --folder validator --public <ip>:7002 --anchors anchors.json
+antipode miner     --wallet <w> --folder store --region europe --public <ip>:7000
+```
+
+Open ports 7000 (miner), 7001 (anchor), 7002 (validator), 8080 (operator). `customers.json` lists who has paid: `{"<owner public key>": {"bytes": 500000000000, "until": <block>}}`. The operator reads it again for every request. Each customer prints their key with `antipode key`.
+
+## 5. First real measurement
+
+Store a file, wait one round, then from the validator:
+
+```bash
+antipode report validator/receipts.jsonl <file id>
+```
+
+Put the real numbers in the README. If a nearby miner cannot answer within 15 ms, look at its disk and its CPU before you raise the limit.

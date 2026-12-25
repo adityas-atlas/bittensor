@@ -1,49 +1,52 @@
-# FalsePass: pitch and go to market
+# Antipode: pitch and go to market
 
-**Send us a coding task. We return a wrong answer your tests accept, and the check that stops it.**
+**The backup your AI agent cannot delete. Light proves the copies are on different continents.**
 
-## Problem
-Coding models are trained and ranked on tasks graded by tests. A loose test rewards wrong code. Published audits keep finding this: UTBoost found that 28.4% and 15.7% of passing patches on two SWE-bench leaderboards were wrong, and Hacker-Fixer found 16% of 1,968 terminal tasks exploitable. We saw it ourselves: Jinja2's own security test checks seven characters and really tests one.
+## Thirty seconds
+"In April an AI agent deleted a company's database and all its backups in nine seconds. It had the password. Every backup you own today obeys whoever holds your password. Ours does not. Three strangers on three continents each hold a locked copy, and they ignore any deletion for 30 days unless your offline key agrees. How do you know the copies are really far apart? We ask for random pieces and time the answer. Nothing outruns light. No AI release will ever change that."
 
-## Buyer
-The person responsible for quality at a company that sells training tasks to AI labs. Tasks reportedly sell for $200 to $2,000 each, so one rejected batch costs more than an audit.
+## Why now
+| Event | What it shows |
+|---|---|
+| April 2026: a coding agent used a token it found and [deleted a production database and its backups in nine seconds](https://ia.acs.org.au/article/2026/gone-in-9-seconds--ai-agent-deletes-company-database.html). The host later added a 48 hour delay | Backups that obey live credentials are not backups |
+| September 2026: AWS said data in one zone hit by drone strikes [cannot be restored](https://www.computing.co.uk/news/2026/aws-admits-permanent-data-loss-after-middle-east-datacentre-strikes) | "Several zones" can still be one disaster |
+| September 2025: one fire destroyed [858 TB of South Korean government files](https://www.techspot.com/news/109799-858tb-gone-forever-south-korea-data-center-fire.html), no second copy | Nobody checks until it burns |
 
-## Offer
-| Stage | What they get | Price hypothesis, untested |
-|---|---|---|
-| Entry | 50 retired or public tasks attacked for two weeks | pay per proven false pass, nothing if we find none |
-| Core | A gate before shipping: every new task is attacked first | 5 to 10% of the task's sale price |
-| Later | Hardened checks delivered with each task | included |
+## First customer
+A software company of 5 to 50 people whose agents hold production credentials, and whose database and backups sit with one host.
 
-## Why not just run a script?
-We did. Our free search finds 5 false passes on five jobs. Three model miners found 26 more. The free results are built in as unpaid checks, so buyers pay only for what a script misses.
+| Offer | Price hypothesis, untested |
+|---|---|
+| Up to 500 GB, 30 day hold, daily distance receipt and restore test | $49 a month, 90 days prepaid |
+| Beyond that | $20 per TB and month |
+| Later: the audit alone, sold to storage providers | per provider |
+
+At 1,000 customers this is about $590,000 a year. That is a good small business. It becomes large only if insurers or auditors start asking for measured separation.
+
+## Why not something you already have?
+| Alternative | Honest comparison |
+|---|---|
+| S3 Object Lock | Strong and cheap. No user can delete, not even root. The gap: [closing the account deletes locked objects after 90 days](https://repost.aws/knowledge-center/s3-object-lock-delete), and one provider holds everything. A second account at a second provider closes most of that gap. **This is our real competitor** |
+| Rubrik Agent Rewind | Undoes what an agent did. For large companies, one vendor |
+| Hippius (Bittensor subnet 75), Filecoin, Storj | Storage networks. We found no proof of distance on Hippius. It could add one, or buy ours |
+| Doing nothing | The most common choice |
+
+We will not win on price per terabyte.
 
 ## Why Bittensor
-- Finding is hard and checking takes seconds.
-- Searchers differ. The best single miner missed 6 of 26.
-- Most attempts fail, so paying only for proof is cheaper than paying for time.
-- **Nobody has to trust the finder.** A patch from a stranger is a risk. A counterexample from a stranger is just an input you can run.
+- **Independence is the product.** One company, however honest, is one breach, one court order and one unpaid invoice.
+- Miners need a disk and an address, not a GPU.
+- Validators measure from their own servers, and customers can repeat the measurement from theirs. Nobody has to trust the subnet.
 
-This is a plausible advantage, not a proven one. A single company could run the same bounty. With emissions at zero it is still a business: a fee per proof.
-
-## Competition
-| | Difference |
-|---|---|
-| A lab's own model loop | Strong, and private. We must find what it misses. This is the test that decides whether we have a business |
-| Audit tools and environment platforms | Find problems with fixed methods. We pay per proof, open to any method |
-| Benchmark subnets | Rank models or agents on a benchmark. We attack the benchmark |
+Limit: we cannot prove that three miners are three people. See the README.
 
 ## Token
-A proof earns a fixed share of emission for three rounds. Price per job follows the fee, so a job should never emit more than it brings in. Unearned emission burns.
+A fixed price per proved megabyte. An empty network pays nobody and burns the rest, so there is nothing to farm. Set the price below the customer's fee and storing your own junk loses money.
 
 ## Roadmap
 | When | Milestone | Stop if |
 |---|---|---|
-| Before submission | Testnet NetUID, outside miners invited | |
-| Month 1 | One vendor's sample audited | no vendor shares a sample |
-| Month 2 | Side by side test against one strong private loop at equal compute | the market finds no more than the loop |
-| Month 3 | Closed miner pool for private tasks | |
-| Later | JavaScript, then any task with an automatic grader | |
-
-## Still unproven
-No customer interview has been done and no price has been tested. The jobs so far are open source security fixes, not lab tasks.
+| Before 19 January | Testnet NetUID, servers on three continents, ten sales calls | |
+| Month 1 | Two paying pilots, large files | fewer than 2 of 10 prepay |
+| Month 3 | Fees paid and checked on chain, several operators | |
+| Later | Distance audits for other storage networks | |

@@ -1,116 +1,93 @@
-# FalsePass
+# Antipode
 
-**A Bittensor subnet that pays for proof that a coding task accepts a wrong answer.** Track 1, 2026 Bittensor Global Hackathon.
+**The backup your AI agent cannot delete, with copies that light proves are on different continents.** A Bittensor subnet. Track 1, 2026 Bittensor Global Hackathon.
 
-AI labs train and score coding models on tasks that are graded by tests. When the tests accept a wrong answer, the model is rewarded for being wrong. FalsePass miners are paid for one thing: a wrong answer those tests accept, plus one input that shows it is wrong. Validators have no opinion. They rerun code.
+In April 2026 a coding agent found a token and [deleted a company's database and its backups in nine seconds](https://ia.acs.org.au/article/2026/gone-in-9-seconds--ai-agent-deletes-company-database.html). Nothing was hacked. The backups simply obeyed whoever held the credentials.
 
-## One real example
+Antipode stores a locked copy of your file with independent miners in three regions.
 
-Jinja2 fixed a security hole where an attribute name could smuggle in more HTML. Its official test tries seven forbidden characters:
+- **They do not obey your live credentials.** A deletion waits 30 days, and a key you keep offline can cancel it. The server that makes backups can neither read nor erase old ones.
+- **You can measure that the copies are far apart.** No trust in the miner, the provider or us.
 
-```python
-@pytest.mark.parametrize("sep", ("\t", "\n", "\f", " ", "/", ">", "="))
-def test_xmlattr_key_invalid(self, env, sep):
-    ...render(key=f"class{sep}onclick=alert(1)")
-```
+A better AI model changes nothing here. It cannot put a copy on another continent, and it cannot answer faster than light.
 
-Every payload also contains `=`. So an answer that refuses **only** `=` passes all seven tests, and all 551 official tests we run. A space, a tab or a slash still smuggles in `onclick`. Try it:
+## The proof, in four lines
 
-```console
-$ falsepass grade examples/only-equals.json
-official tests: ACCEPT, all 551 pass
-hardened tests: REJECT, wrong on {"attrs": {"data-x": null, "hre\u0000\r\n\r\n": ...
-```
+1. An anchor, a cheap server at a place you know, asks for a random 1 KB piece of the encrypted file and times the answer.
+2. Light covers 149.9 km there and back per millisecond. An answer in 7 ms means the piece was within 1,050 km.
+3. Forty random pieces in time mean that at least 89% of the file was that near (99% confidence). Rounds add up.
+4. Two anchors, two circles that do not touch: **two separate copies exist.** A relay does not help a cheat. To answer in time it must hold the data, and then the copy is really there.
 
-Our free search tool found this. It is a gap in a test, not a new vulnerability.
-
-## Measured, including the unflattering parts
-
-Seven real Python security fixes, each graded by the project's own test suite. Three language model miners, a small, a medium and a large one, then attacked five of them. They worked blind: they could not see each other's work or our examples.
-
-| Who searched the same five jobs | Proven false passes |
-|---|---|
-| Free search tool, no model | 5 |
-| Small model | 3 beyond the tool |
-| Medium model | 15 beyond the tool |
-| Large model | 20 beyond the tool, its limit of 4 per job |
-| **All three pooled, duplicates refused** | **26 distinct, beyond the tool** |
-
-What this supports: searchers differ. The strongest miner alone missed 6 of the 26, and in the open market the medium one would have earned 8 payments.
-
-What it does not support:
-
-- It is one run, on five jobs, with models from one family. A longer run by one strong miner might close the gap.
-- The small model added nothing the others had not found.
-- Some claims are contrived, for example an answer that escapes only the first two brackets. Most are ordinary mistakes: fixing `format` and forgetting `format_map`, or escaping `<style>` and forgetting `<title>`.
-- These are open source test suites, not a lab's training tasks. We have not audited one of those yet.
-- We looked at 13 fixes and kept 7. In the others the official tests did not run in our setup, or did not notice the original bug.
-
-Data: [model-claims.json](docs/results/model-claims.json), [market.json](docs/results/market.json). Recompute with `python tools/market.py docs/results/model-claims.json out.json`.
+The data itself is measured, not a key or a location claim. That is why the $5 relay that fools "proof of location" does not fool this.
 
 ## On a real chain
 
-Eight miners and two validators on a private Subtensor network built from the official source ([evidence](docs/results/localnet-evidence.jsonl)):
+Nine miners and two validators with three anchors each, every one a separate process running the real code on a private Subtensor network. **Distance is simulated**: connections are delayed as fibre would delay them ([demo/earth.py](demo/earth.py)). [Full output](docs/results/demo.txt), [signed receipts](docs/results/receipts.jsonl).
 
-| Miner | What it did | Outcome |
-|---|---|---|
-| finder, second | Two different wrong answers the official tests accept | paid |
-| search | The free tool, with its known results switched off for this demo | paid twice |
-| copier | Repeated the finder's claim one round later | refused, already caught |
-| honest | Sold a right answer as wrong | refused, behaves like the answer key |
-| backdoor | Hid a special case in a right answer | refused, larger than the right answer |
-| peeker | Imported `sys` to look at its surroundings | refused, new capability |
-| guesser | A wrong answer the official tests do notice | refused |
+| What happened | Result |
+|---|---|
+| Six files stored, three regions each | 18 of 18 copies proved in round two |
+| Cheat: one disk in Frankfurt sold as a copy in Singapore, through a relay | refused, fastest answer 149 ms |
+| Cheat: quietly dropped a third of the data | refused, 12 of 40 pieces wrong |
+| Cheat: proves the data but will not give it back | refused by the restore drill |
+| A rogue agent with the live key deletes everything | accepted, and waits for the hold |
+| Every European miner **and the operator's server** destroyed | |
+| The owner cancels one deletion with the offline kit | taken directly by all 8 surviving nodes |
+| A new laptop restores all six files with only the offline kit | all six identical |
+| The hold ends | the protected file lives on, the rest are gone |
+| Validators | same weights in every round, all accepted by the chain |
 
-Both validators computed identical verdicts and weights. The chain accepted every weight. Everything unearned was burned.
+What the receipts prove about `company.db`: America and Europe at least 4,553 km apart, America and Asia 9,636 km.
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  J[Job<br/>original code, official tests,<br/>answer key]:::job --> M[Miner<br/>finds a wrong answer<br/>and one input]:::miner
-  M -->|hash, then reveal| C[(Subtensor<br/>channel commitments)]:::chain
-  C --> V[Validators rerun it<br/>in a sandbox]:::val
-  V -->|official tests accept it<br/>and it is wrong| P[Paid]:::pay
-  V -->|anything else| R[Refused, with the reason]:::no
-  P --> H[The input becomes a check<br/>every later claim must survive]:::job
-  H --> J
-  P --> B[Buyer gets the checks<br/>and the wrong answers]:::buyer
-  classDef job fill:#e8e2d0,stroke:#7a6a3a,color:#222
+  C[Your server<br/>live.json: can store,<br/>can ask to delete]:::cust -->|locked file| E[(Miner<br/>Europe)]:::miner
+  C -->|locked file| A[(Miner<br/>America)]:::miner
+  C -->|locked file| S[(Miner<br/>Asia)]:::miner
+  O[Offline kit<br/>recovery.json: can read,<br/>can veto]:::safe -->|veto, straight to every node| E & A & S
+  V1[Validator's anchor<br/>Frankfurt]:::val -->|random piece?<br/>stopwatch| E
+  V2[Validator's anchor<br/>Virginia]:::val --> A
+  V3[Validator's anchor<br/>Singapore]:::val --> S
+  V1 & V2 & V3 --> W[(Subtensor<br/>weights and digest<br/>of signed receipts)]:::chain
+  W -->|fixed price per<br/>proved megabyte| E & A & S
+  classDef cust fill:#fbe3bf,stroke:#a86400,color:#321
   classDef miner fill:#cfe8d8,stroke:#1d6b45,color:#123
-  classDef chain fill:#cfdff2,stroke:#2b5c94,color:#123
+  classDef safe fill:#f6d0cc,stroke:#b3261e,color:#311
   classDef val fill:#e3d6f0,stroke:#6a3fa0,color:#213
-  classDef pay fill:#cfe8d8,stroke:#1d6b45,color:#123
-  classDef no fill:#f6d0cc,stroke:#b3261e,color:#311
-  classDef buyer fill:#fbe3bf,stroke:#a86400,color:#321
+  classDef chain fill:#cfdff2,stroke:#2b5c94,color:#123
 ```
 
-"Wrong" has only two meanings, and both are reruns of three programs:
+- **Who stores what:** a draw per file and region, seeded by a block hash nobody could predict. Miners that were there first keep their files.
+- **Who is paid:** the first in line that passes. If it fails, the next is tested in the same round, and takes over.
+- **What is paid:** a fixed price per proved megabyte, so 100 names on one disk earn what one name earns. The rest burns.
 
-| Kind | Condition |
-|---|---|
-| Missed bug | The written rule holds for the official fix and fails for the answer |
-| Regression | The original and the official fix agree, and the answer differs |
+Full rules, attacks and reasoning: [docs/design/mechanism.md](docs/design/mechanism.md). How we got here, including two products we dropped: [docs/process/03-what-ai-cannot-replace.md](docs/process/03-what-ai-cannot-replace.md).
 
-An answer that differs from the key in any other way gets no verdict. A different right design is not a wrong one.
+## What it does not prove
 
-Full rules and reasoning: [docs/design/mechanism.md](docs/design/mechanism.md). Why this product and not the first one we built: [docs/process/02-market-first.md](docs/process/02-market-first.md).
+- **That three miners are three people.** One person can run servers on three continents. Your copies then survive a fire, and not that person. Keep one copy of your own.
+- That no other copy exists. This is not a data residency check.
+- Anything between two audits.
+- That it works on the public internet. We have not run it on real servers in three regions yet. The first step for anyone who doubts the numbers is `antipode verify` from their own machines.
+- That anyone will pay. No customer has been asked yet.
+
+The proof idea is not ours: [GeoProof](https://eprints.qut.edu.au/53044/) (2012), [ePrint 2021/697](https://eprint.iacr.org/2021/697) and [GoAT](https://www.ifca.ai/fc24/preproceedings/189.pdf) (2024) came first. What we add is a market that pays for it, deletion that ignores stolen credentials, and restore drills.
 
 ## Run it
 
-Needs Linux, Python 3.13 and `bubblewrap`.
-
 ```bash
-pip install -e ".[dev]"
-pytest -n 4                                      # a few minutes: it runs seven real test suites
-falsepass jobs                                   # the seven jobs
-falsepass grade examples/only-equals.json        # official tests against hardened tests
-falsepass grade examples/right.json              # a right answer passes both
-falsepass pack  jinja2-2.11.3-xmlattr            # what a buyer receives
-falsepass replay docs/results/localnet-evidence.jsonl --network docs/results/localnet-network.json
+pip install -e ".[dev]" && pytest          # seconds
+antipode init kits                         # live.json for the server, recovery.json for a safe
+antipode store backup.sql --kit kits/live.json
+antipode files   --kit kits/recovery.json  # everything you stored, found from the kit alone
+antipode restore <id> --kit kits/recovery.json
+antipode veto    <id> --kit kits/recovery.json
+antipode verify  <id> --anchors my-anchors.json   # measure it yourself
 ```
 
-Full demo on a local chain, about four minutes:
+The whole story on a local chain, about five minutes:
 
 ```bash
 git clone https://github.com/opentensor/subtensor && cd subtensor
@@ -118,21 +95,16 @@ git clone https://github.com/opentensor/subtensor && cd subtensor
 python demo/run.py               # from this repository, in a second terminal
 ```
 
-Testnet: [docs/guides/testnet.md](docs/guides/testnet.md).
+Public testnet: [docs/guides/testnet.md](docs/guides/testnet.md).
 
-## What is trusted, mocked or missing
-
-- **No testnet deployment yet.** The run above used a private chain.
-- **No customer yet.** Nobody has given us a private task or named a price.
-- The job author is trusted: the written rule and the answer key decide what "wrong" means.
-- Tasks are public here. Open miners see the task, so exclusive private tasks need a closed miner pool, which is not built.
-- FalsePass finds tests that are too loose. It does not find tests that are too strict, which OpenAI's audit found to be more common.
-- Hardened tests are better, not complete. Regression checks can be stricter than a buyer wants, so the pack labels each check by kind.
-- Validators must run Python 3.13, because the list of passing official tests was recorded there.
-- The sandbox and the signing key share a host today.
-- Weight commit-reveal is off in the local demo because that machine cannot reach drand.
-- Pure Python packages only.
+| Path | What |
+|---|---|
+| `antipode/proof.py` | light, confidence, hash tree |
+| `antipode/vault.py`, `log.py` | encryption, the public file list, holds and vetoes |
+| `antipode/node.py`, `anchor.py` | the storage service and the stopwatch |
+| `antipode/rules.py`, `miner.py`, `validator.py` | who stores, who is paid |
+| `antipode/chain.py`, `desk.py`, `client.py`, `cli.py` | Subtensor, operator, customer |
 
 ## Prior work
 
-Everything here was written during the hackathon with AI coding agents. No earlier code was reused. The first version of this repository was Graft, a market for security backports. Its sandbox, comparison engine and chain transport live on here; the git history shows the change. Dependencies: the `bittensor` SDK and `bubblewrap`. Ideas were chosen with simulated judges, which are AI personas, not real people.
+Everything here was written during the hackathon with AI coding agents. No earlier code was reused. This repository first held Graft (security backports), then FalsePass (tests that accept wrong answers); both are in the git history. Dependencies: the `bittensor` SDK and `cryptography`. Ideas were scored by simulated judges, which are AI personas, not real people.

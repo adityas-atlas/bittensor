@@ -9,7 +9,7 @@ from bittensor.keyfiles import Keypair
 
 from . import anchor, client, desk, miner, node, rules, validator
 from .chain import Chain, Network
-from .log import Reader, canonical
+from .log import Reader, canonical, public
 
 
 def _address(text):
@@ -70,6 +70,8 @@ def main():
     p = command("init", "make live.json (for the server) and recovery.json (keep offline)", chain=False)
     p.add_argument("folder")
     p.add_argument("--hold-days", type=float, default=30)
+    p = command("key", "print the public key the operator needs to open a plan", chain=False)
+    p.add_argument("--kit", default="live.json")
     p = command("store", "lock a file and store it in every region")
     p.add_argument("file")
     p.add_argument("--kit", default="live.json")
@@ -115,6 +117,10 @@ async def init(args):
     client.create(args.folder, int(args.hold_days * 7200))
     print(f"{args.folder}/live.json stays on the server. Move {args.folder}/recovery.json somewhere offline NOW.\n"
           "Without it nobody can read the backups, including you.")
+
+
+async def key(args):
+    print(public(client.owner_key(client.read_kit(args.kit))))
 
 
 async def store(args):
@@ -220,6 +226,6 @@ async def run_operator(args):
     await _with_chain(args, lambda chain: desk.run(chain, wallet, counter))
 
 
-COMMANDS = {"init": init, "store": store, "files": files, "restore": restore, "delete": delete, "veto": veto,
+COMMANDS = {"init": init, "key": key, "store": store, "files": files, "restore": restore, "delete": delete, "veto": veto,
             "verify": verify, "report": report, "anchor": run_anchor, "miner": run_miner,
             "validator": run_validator, "operator": run_operator}

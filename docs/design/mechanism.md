@@ -1,74 +1,72 @@
-# FalsePass mechanism
+# Antipode mechanism
 
-**Commodity:** a proven false pass. That is a wrong answer that a task's own tests accept, and one input that shows it is wrong.
+**Commodity:** a kept copy of an encrypted file, in a region, that comes back on demand.
 
-## Job
-| Part | Where it comes from |
+## One round
+
+1. Every validator reads the chain at the same block, so all of them work from the same miners, files and block hashes.
+2. For each file and region the miners are ranked: `sha256(file id, region, hotkey, hash of block max(file born, miner joined) + 1)`. Miners that joined after the file queue behind those that were there.
+3. The anchor in the region sends one ask to the first eight. This finds out who claims to hold the file.
+4. The first in line gets the full audit: 40 random pieces of 1,024 bytes, each with its hash path, and one random 1 MiB to give back.
+5. All regions of a file are timed together. If one miner fails, the next is tested, **and all other regions are timed again**, so one copy cannot be carried from region to region between audits. At most three tries.
+6. The first that passes earns `megabytes x fixed price`. The rest of the emission goes to the owner's UID, whose miner share the chain burns ([source](../research/05-protocol-facts-primary.md)).
+7. The validator signs its receipts, serves them, and commits their hash on chain.
+
+A miner fails if one piece is wrong or missing, if more than one answer in ten is late, or if the restore takes longer than 30 seconds.
+
+## What an audit proves
+
+| Fact | Source |
 |---|---|
-| Original code, fixed release, official tests | PyPI, pinned by SHA-256 |
-| `required.json` | The official tests that the fixed release and the reference answer both pass, every time |
-| `reference.json` | A right answer that differs from the official fix |
-| `policy.py`, `probe.py` | The written rule, which runs outside the sandbox, and how an input reaches the library |
-| `baseline.json` | False passes the free search already found |
+| An answer after T ms came from within `149.9 x T` km | Speed of light in vacuum. Fibre is a third slower, so the truth is nearer |
+| 40 of 40 on time: at least 89% of the file was that near | [Clopper and Pearson, 1934](https://doi.org/10.1093/biomet/26.4.404), 99% one sided |
+| The piece belongs to the file | Hash tree as in [RFC 9162](https://www.rfc-editor.org/rfc/rfc9162) |
+| Two circles do not touch: two copies exist | Straight line through the Earth between anchors, minus both radii |
 
-A job is only used if the official tests reject the original code. Otherwise "the tests accept a wrong answer" is trivially true.
+With a 15 ms limit each circle has a radius of 2,248 km, and Frankfurt and Virginia are still apart. The program refuses a network whose regions could be served by one copy. The stopwatch runs on the validator's anchor, never on the miner.
 
-## Claim
-`{job, edits, input}`. Edits are line changes to existing `.py` files, so no hostile diff is parsed. A claim is hashed in the first half of a round and revealed in the second. The hash covers the hotkey, so a copied hash cannot be opened.
+## Deletion
 
-A claim is settled in this order, cheapest first:
+```mermaid
+stateDiagram-v2
+  direction LR
+  [*] --> Kept: stored and paid
+  Kept --> Waiting: owner key asks,<br/>or payment ends
+  Waiting --> Kept: offline key vetoes,<br/>or payment resumes
+  Waiting --> Gone: hold ends (30 days)
+  Gone --> [*]
+  classDef ok fill:#cfe8d8,stroke:#1d6b45,color:#123
+  classDef wait fill:#fbe3bf,stroke:#a86400,color:#321
+  classDef gone fill:#f6d0cc,stroke:#b3261e,color:#311
+  class Kept ok
+  class Waiting wait
+  class Gone gone
+```
 
-1. The edits apply, parse and add no new capability: imports, introspection, `open`, `eval`, or sources of randomness such as `random` and `time`. What the official fix or the reference answer needed is allowed.
-2. The answer is **no larger than the reference answer**.
-3. On the input, the answer is wrong: a missed bug or a regression.
-4. No earlier check rejects it. Checks are the seed, the benign inputs, the free search's results and every proof paid so far.
-5. It passes every required official test, **and the input is asked again as the last test of that same run, with the same verdict.** Otherwise an answer could notice pytest, behave for the tests and misbehave for the claim.
+- After one veto only the offline key can delete. A thief cannot ask again.
+- A veto goes straight to every node, so neither a dead nor a hacked operator can hold it back.
+- The live server holds only a public lock key. It can make backups. It cannot read them.
 
-### Why the size rule exists
-Any finite test suite accepts a right answer with one secret special case added. So without this rule a miner could print false passes forever, and none of them would say anything about the tests. A planted case is extra code on top of a right answer. A natural mistake usually does less than a right answer, not more. Size is the exact edit distance between the parsed programs. A name or operator counts one and each character of a literal counts one, so nothing hides in a long string or a short name. The measurement stops as soon as the limit is passed ([Myers, 1986](https://doi.org/10.1007/BF01840446)), so a hostile answer cannot stall a validator.
+## Attacks
 
-The rule costs something: 4 of our 22 hand-written wrong answers are honest mistakes that happen to be longer than the key. They are refused. It is also only as tight as the reference answer, so a wordy reference leaves room for planted cases. The cap of eight paid proofs per job limits that loss.
-
-### Why each proof is paid once
-A paid input becomes a check in the same round, in commitment order. A copy, or a second answer with the same hole, is now caught. No similarity score is needed.
-
-## Payment
-- A proof earns the job's fixed `price` for three rounds. If more is owed than the budget, everyone is scaled down.
-- At most eight proofs per job are ever paid, so a job has a known maximum cost: `8 x 3 x price`.
-- Whatever is not earned goes to the owner UID, whose miner share the chain burns.
-- The operator should set `price` so that a job never emits more than its buyer paid. The code does not enforce this. It matters because a job author who also mines could otherwise plant weak tests and collect emissions.
-
-There is no bond. A false claim earns nothing and harms nobody, so the only cost to control is validator time.
-
-## Bounded work and hostile output
-- The official suite runs at most 16 times per job and round, 30 CPU seconds each. With seven jobs that is at most 56 minutes on one core, inside a 72 minute round. Everything before it is seconds per claim, and a hotkey has one claim per round.
-- Those runs could be used up on purpose. Anyone can run the official tests at home, so a hotkey whose claim they refuse goes last in every later round. Blocking honest miners again needs a fresh set of registrations each time.
-- An answer shares a process with the test runner, so its output is treated as hostile and size limited. What it prints is discarded.
-- Each input runs in its own process, so an answer cannot recognise a batch.
-- Running out of time never proves a claim, because it depends on the machine. As a check it still rejects.
-
-## Agreement
-Every participant starts at the first round any job was open. A late starter would miss earlier proofs and pay a copier, so it must replay from the start or stop.
-
-All state is a pure function of public bytes. `falsepass replay` recomputes every verdict and payment from an evidence log, and a test does the same with the recorded run.
-
-## What stays trusted
-- The author of the rule and the reference answer.
-- The Python interpreter and the sandbox (bubblewrap, no network, resource limits).
-- An answer that is right during the tests and wrong both in a fresh process and at the end of the test run would still pass. That needs extra code, which the size rule makes expensive.
-- Hardware speed near the CPU limit. Yuma consensus clips a minority, and the log shows which verdict differed.
-
-## What an adversarial review found
-Before release, a separate AI agent was told to earn without finding a weakness. It reproduced seven problems. All are fixed at the source and covered by tests, except where noted.
-
-| Problem | Fix |
+| Attack | What stops it |
 |---|---|
-| Printing `bwrap:` looked like a sandbox failure and stopped every validator | Library output no longer shares a channel with the sandbox's errors |
-| An answer could notice pytest and fake a false pass | The input is asked again inside the official run |
-| `__builtins__['eval']` passed the capability check | Double underscore names and randomness are refused |
-| Measuring a repeated line took 38 seconds | Bounded distance instead of a quadratic comparison |
-| 16 junk claims blocked an honest one | Refused hotkeys go last. One round can still be blocked |
-| A validator that started late paid a copier | Everyone starts at the first round, or stops |
-| Size differed between Python versions | Only Python 3.13 is supported |
+| One disk sold as three copies | Distance. All regions are timed together |
+| Relay near the anchor | It must hold the pieces, and then the copy is there |
+| Keep 90% of the file | 40 random pieces: caught 98.5% of rounds, and one miss is a fail |
+| Fetch pieces from another miner on demand | Too slow across regions. **Inside one region two miners may share a disk.** The customer still has one copy there, as paid for |
+| Hold the file hostage | Restore drill, a random megabyte per audit |
+| 100 names | Pay is per byte and one miner per slot, so names add nothing |
+| Pick a hotkey that wins a certain file | The draw uses a block hash from after both exist |
+| Join late and displace the holder | Newcomers queue behind |
+| Store junk to earn | The operator admits paid files only. Price must stay below the customer's fee |
+| Lying validator | Yuma consensus clips it. Receipts are signed, and anyone can repeat the measurement with `antipode verify` |
+| Hacked operator | Cannot sign for customers. The log is hash chained and committed on chain. It can refuse service |
 
-An answer that is wrong only some of the time can still split validators. Known sources of randomness are refused, but the list may not be complete.
+## Not solved
+
+- **Owners.** One person may run miners in all regions.
+- The operator decides which files are paid for. A fee check on chain is not built.
+- A miner can serve anchors and refuse one customer. Two other regions remain.
+- Large floods of traffic against a miner. It needs the usual protection of its host.
+- If the offline kit is lost, the backups are unreadable for ever.
