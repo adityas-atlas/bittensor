@@ -6,7 +6,7 @@ TAGS = {"a", "b", "br", "em", "i", "math", "noframes", "noscript", "p", "style",
         "textarea", "title", "xmp"}
 RAWTEXT = {"iframe", "noembed", "noframes", "noscript", "script", "style", "textarea", "title", "xmp"}
 # HTML start tags that make a browser leave svg or math content
-BREAKOUT = set(["b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "embed", "h1", "h2", "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing", "menu", "meta", "nobr", "ol", "p", "pre", "ruby", "s", "small", "span", "strong", "strike", "sub", "sup", "table", "tt", "u", "ul", "var"])
+BREAKOUT = {"b", "big", "blockquote", "body", "br", "center", "code", "dd", "div", "dl", "dt", "em", "embed", "h1", "h2", "h3", "h4", "h5", "h6", "head", "hr", "i", "img", "li", "listing", "menu", "meta", "nobr", "ol", "p", "pre", "ruby", "s", "small", "span", "strong", "strike", "sub", "sup", "table", "tt", "u", "ul", "var"}
 INTEGRATION = {"svg": {"foreignobject", "desc", "title"}, "math": {"mi", "mo", "mn", "ms", "mtext"}}
 TAG = re.compile(r"<(/?)([A-Za-z][^\t\n\f\r />]*)")
 ATTR = re.compile(r"""[\t\n\f\r /]*(?:(>)|([^\t\n\f\r />][^\t\n\f\r />=]*)"""

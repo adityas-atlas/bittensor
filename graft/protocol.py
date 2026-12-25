@@ -127,7 +127,7 @@ class State:
                 opened.append((s, kind, payload))
             except ValueError as e:
                 self._note(s, "refused", str(e))
-        targets = self._standing(number)
+        targets = self.standing(number)
         for wanted, act in (("control", self._control), ("break", self._break), ("fix", self._fix)):
             for s, kind, payload in opened:
                 if kind == wanted:
@@ -142,7 +142,7 @@ class State:
     def _note(self, s, outcome, detail):
         self.notes.append({"round": s.round, "hotkey": s.hotkey, "id": s.id, "outcome": outcome, "detail": detail})
 
-    def _standing(self, number):
+    def standing(self, number):
         broken = {b.target for b in self.breaks}
         newest = {p.hotkey: p.id for p in sorted(self.patches, key=lambda p: (p.round, p.order, p.id))}
         out = {p.id: self.files[p.id][:2] for p in self.patches

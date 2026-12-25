@@ -28,12 +28,12 @@ A round budget splits into a FIX pool and a BREAK pool. Anything unearned is bur
 
 1. **Champion credit is held for H rounds.** If the patch breaks first, held credit is burned.
 2. **The bounty B is flat from the first round.** It does not grow with patch age, so waiting only risks losing the race.
-3. **FIX hotkeys must hold native locked collateral of at least B.** A broken author is barred: weight zero from then on. The chain only releases collateral against emission, so the bond stays frozen.
+3. **FIX hotkeys must hold native locked collateral of at least B.** A broken author is barred: weight zero from then on. The chain has no slashing. It releases collateral at a rate k per alpha the hotkey earns, and validator dividends count as earnings, so the owner sets `collateral_drain_ratio` to 1/50 before anyone bonds: a broken author must earn 50 B from other work to recover B.
 4. **The free automatic incumbent earns nothing.** A miner is paid only when it is broken, cannot be built, or is beaten on cost by 10 percent.
 5. **Controls.** The operator enters known-bad patches through ordinary bonded hotkeys, with a prior hash commitment that they are controls. The share breakers catch is published beside every surviving patch.
 
 ### Why the bond exists
-Without it, one party submits a flawed patch from key 1, breaks it from key 2 and collects B with nothing useful delivered. A constant purse only caps that theft. With `bond >= B` the pair nets at most zero.
+Without it, one party submits a flawed patch from key 1, breaks it from key 2 and collects B with nothing useful delivered. A constant purse only caps that theft. With `bond >= B` the pair nets at most zero, except for a party that keeps earning validator dividends on the barred hotkey. For them the bond is a long time lock and not a loss. We found this by running on a real chain, where bonds at the default k = 1 drained from 101 to 87 alpha within minutes. A validator-side rule (no bounty for breaks of hotkeys that earn dividends) is the next step if it is ever exploited.
 
 ### Why controls exist
 "Survived 40 attempts" means nothing if nobody competent was trying. Controls turn silence into a measurement: breaker sensitivity.
