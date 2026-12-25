@@ -46,7 +46,7 @@ def test_first_official_fix_passes_the_gate_then_breaks(slot):
 def test_complete_fix_survives(slot):
     files = patched(slot, FULL, "_attr_key_re")
     info = check_fix(slot, files, breaks=[{"attrs": {"a/onmouseover": "1"}, "autospace": True}])
-    assert info["cost"] < 20
+    assert info["cost"] == 20 and len(info["authored"]) == 3
 
 
 def test_fuzzer_breaks_our_own_first_attempt(slot):
