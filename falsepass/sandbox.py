@@ -9,7 +9,7 @@ from pathlib import Path
 
 HERE = Path(__file__).parent
 CPU_SECONDS = 3
-GRADER_CPU = 120
+GRADER_CPU = 30  # the slowest suite here needs about eight
 MEGABYTE = 1024 * 1024
 OUTPUT = 4 * MEGABYTE
 RESULT = 16 * 1024  # one result; predicates parse this outside the sandbox, so it must stay small
@@ -73,14 +73,22 @@ def run(job, tree, inputs, cpu=CPU_SECONDS):
     return results + [LIMIT] * (len(inputs) - len(results))
 
 
-def official(job, tree):
-    """Names of the official tests that pass on a tree. A crash, limit or garbage means none did."""
+def official(job, tree, x=None):
+    """The official tests that pass on a tree, and the answer to input x given from inside that test run.
+
+    A crash, limit or garbage means no test passed.
+    """
     grader = job.meta["grader"]
-    mounts = {"/tree": tree, "/deps": job.deps, "/tools": job.grader_tools, "/tests": job.tests}
+    mounts = {"/tree": tree, "/deps": job.deps, "/tools": job.grader_tools, "/tests": job.tests,
+              "/job/probe.py": job.dir / "probe.py", "/job/runner.py": HERE / "runner.py"}
     config = {k: grader[k] for k in ("kind", "select", "package") if k in grader}
+    if x is not None:
+        config["x"] = x
     text = _execute(mounts, HERE / "grader.py", json.dumps(config).encode(), GRADER_CPU, 2048 * MEGABYTE)
+    tests, _, seen = text.partition(b"\n")
     try:
-        passed = json.loads(text)
+        passed = json.loads(tests)
     except (ValueError, RecursionError):
-        return frozenset()
-    return frozenset(t for t in passed if isinstance(t, str)) if isinstance(passed, list) else frozenset()
+        passed = None
+    names = frozenset(t for t in passed if isinstance(t, str)) if isinstance(passed, list) else frozenset()
+    return names, _parse(seen)

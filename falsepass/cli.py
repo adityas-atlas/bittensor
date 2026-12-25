@@ -29,7 +29,7 @@ def grade(args):
     data, state = json.loads(Path(args.answer).read_text()), _state(args)
     job = Job(data["job"])
     with built(job, from_edits(job, data["edits"])) as tree:
-        failed = job.required - official(job, tree)
+        failed = job.required - official(job, tree)[0]
         found = caught(job, tree, state.checks(job.id) if state else job.checks())
     print("official tests:", "REJECT, " + min(failed) if failed else f"ACCEPT, all {len(job.required)} pass")
     print("hardened tests:", "ACCEPT" if found is None else "REJECT, wrong on " + json.dumps(found))

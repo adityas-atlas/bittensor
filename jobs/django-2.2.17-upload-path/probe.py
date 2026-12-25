@@ -3,7 +3,8 @@ import io
 import setuptools  # noqa: F401 - provides distutils, which this Django release imports
 from django.conf import settings
 
-settings.configure(MEDIA_ROOT="/tmp/media", DEFAULT_CHARSET="utf-8")
+if not settings.configured:  # the official test run brings its own
+    settings.configure(MEDIA_ROOT="/tmp/media", DEFAULT_CHARSET="utf-8")
 
 from django.core.files.base import ContentFile
 from django.core.files.storage import FileSystemStorage

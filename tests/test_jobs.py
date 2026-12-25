@@ -29,10 +29,10 @@ def test_oracle(job):
 @pytest.mark.parametrize("job", JOBS, ids=lambda j: j.id)
 def test_official_grader_is_the_real_one(job):
     """It rejects the original code and accepts both the fixed release and a different right answer."""
-    assert job.required - official(job, job.old)
-    assert job.required <= official(job, job.fixed)
+    assert job.required - official(job, job.old)[0]
+    assert job.required <= official(job, job.fixed)[0]
     with built(job, from_edits(job, job.reference)) as tree:
-        assert job.required <= official(job, tree)
+        assert job.required <= official(job, tree)[0]
         assert caught(job, tree, job.checks()) is None, "hardening must never reject the right answer"
 
 
@@ -53,6 +53,6 @@ def test_wrong_answers_never_reach_the_end_unpaid(job, name, wrong):
         assert prove(job, files, wrong["witness"], [job.seed, *job.benign]) == wrong["verdict"]
     except OfficialReject:
         with built(job, files) as tree:
-            assert job.required - official(job, tree)
+            assert job.required - official(job, tree)[0]
     except Rejected as e:
         assert "larger than the reference" in str(e) and inspect_patch(job, files) > job.limit

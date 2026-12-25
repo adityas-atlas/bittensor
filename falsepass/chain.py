@@ -129,12 +129,15 @@ def replay(net, evidence):
 async def follow(client, net, log, act, rounds=None):
     """Judge every finished round, then call act(number, state). Miners and validators run the same loop.
 
-    A restart catches up from the evidence log; rounds older than the node's pruning window need an
-    archive endpoint.
+    Everyone starts at the first round any job was open. Starting later would miss proofs that later claims
+    are judged against, and two honest validators would disagree. Rounds older than the node's pruning window
+    need an archive endpoint, and without one this fails instead of guessing.
     """
-    evidence = load(log)
+    evidence, first = load(log), min(t.opened for t in net.terms)
+    if evidence and evidence[0][0] != first:
+        raise SystemExit(f"{log} starts at round {evidence[0][0]}, but the first job opened in round {first}")
     state = await asyncio.to_thread(replay, net, evidence)
-    number = evidence[-1][0] + 1 if evidence else net.round_of(await client.block())
+    number = evidence[-1][0] + 1 if evidence else first
     last = None if rounds is None else number + rounds
     while number != last:
         await wait(client, net.end_block(number))

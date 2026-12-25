@@ -27,7 +27,7 @@ Write `network.json`, commit it, and never edit a job that has opened. Every par
 }
 ```
 
-`opened` is a round number: `current block // round_blocks + 1`. With 12 second blocks, 360 blocks is 72 minutes. `price` is out of 1,000,000 per round, paid for three rounds. Finish judging inside the node's pruning window (about 256 blocks) or point `--endpoint` at an archive node.
+`opened` is a round number: `current block // round_blocks + 1`. With 12 second blocks, 360 blocks is 72 minutes. `price` is out of 1,000,000 per round, paid for three rounds. Every validator starts judging at the first `opened` round, so anyone who joins later, or falls behind the node's pruning window (about 256 blocks), must point `--endpoint` at an archive node.
 
 ## 3. Validators
 

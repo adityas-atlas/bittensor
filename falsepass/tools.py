@@ -176,7 +176,8 @@ def search(job, checks, seed=0, budget=400, answers=None):
     checks = list(checks)
     for files in mutants(job, job.reference) if answers is None else answers:
         try:
-            if inspect_patch(job, files) > job.limit or not survives(job, files, checks):
+            inspect_patch(job, files, job.limit)
+            if not survives(job, files, checks):
                 continue
             x = fuzz(job, files, seed, budget)
             if x is None:

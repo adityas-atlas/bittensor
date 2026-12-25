@@ -103,11 +103,16 @@ class State:
     proofs: list = field(default_factory=list)
     found: dict = field(default_factory=dict)  # job id -> [{"edits", "x", "verdict", "hotkey", "round"}]
     notes: list = field(default_factory=list)  # public reasons, one per submission
+    strikes: Counter = field(default_factory=Counter)  # hotkey -> claims the official tests refused
 
     def play(self, number, submissions):
-        """Judge one round in commitment order. Each proof is a check for every later claim, in this round too."""
+        """Judge one round in commitment order. Each proof is a check for every later claim, in this round too.
+
+        Anyone can run the official tests at home, so a refusal there is careless or hostile. Such hotkeys
+        go last from then on, and cannot keep using up the limited official runs before honest miners.
+        """
         judged = Counter()
-        for s in sorted(submissions, key=lambda s: (s.order, s.hotkey)):
+        for s in sorted(submissions, key=lambda s: (self.strikes[s.hotkey], s.order, s.hotkey)):
             try:
                 job_id, verdict = self._claim(s, decode(s.parts), judged)
                 self._note(s, "proven", f"{verdict} in {job_id}")
@@ -139,6 +144,7 @@ class State:
             verdict = prove(job, from_edits(job, payload.get("e")), x, self.checks(job_id))
         except OfficialReject:
             judged[job_id] += 1
+            self.strikes[s.hotkey] += 1
             raise
         judged[job_id] += 1
         self.proofs.append(ledger.Proof(s.id, job_id, s.hotkey, s.round))

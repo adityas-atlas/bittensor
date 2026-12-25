@@ -94,10 +94,15 @@ class Job:
         return json.loads((self.dir / "reference.json").read_text())["edits"]
 
     @cached_property
+    def key(self):
+        """The reference answer as a file map."""
+        from .protocol import from_edits
+        return from_edits(self, self.reference)
+
+    @cached_property
     def limit(self):
         from .judge import inspect_patch
-        from .protocol import from_edits
-        return inspect_patch(self, from_edits(self, self.reference))
+        return inspect_patch(self, self.key)
 
     def checks(self, baseline=True):
         """What an answer must already survive before anyone is paid."""

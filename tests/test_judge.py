@@ -1,12 +1,26 @@
 """Attempts to be paid without finding a weakness in the official tests."""
 import json
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+from hypothesis import given
+from hypothesis import strategies as st
 
 from falsepass.job import Job
-from falsepass.judge import MISSED, REGRESSION, Rejected, built, caught, classify, inspect_patch, prove
+from falsepass.judge import (
+    MISSED,
+    REGRESSION,
+    Rejected,
+    _distance,
+    built,
+    caught,
+    check,
+    classify,
+    inspect_patch,
+    prove,
+)
 from falsepass.protocol import from_edits
 from falsepass.sandbox import LIMIT, _parse
 
@@ -49,7 +63,8 @@ def test_long_names_and_layout_do_not_change_the_size():
 
 
 @pytest.mark.parametrize("trick", ["\nimport sys\n", "\nx = __import__('os')\n", "\nx = (lambda: 0).__globals__\n",
-                                   "\nx = eval('1')\n"])
+                                   "\nx = eval('1')\n",
+                                   "\nx = __builtins__['eval']('1')\n", "\nx = random.random()\n"])
 def test_answer_cannot_look_at_who_is_running_it(trick):
     assert "new capability" in refused(RIGHT + trick)
 
@@ -91,3 +106,39 @@ def test_running_out_of_time_never_proves_a_claim_but_fails_a_check():
     assert "undecidable" in refused(text)
     with built(JOB, {PATH: text}) as tree:
         assert caught(JOB, tree, [SLASH]) == SLASH
+
+
+def test_answer_that_treats_the_official_run_differently_is_refused():
+    """pytest changes the warning filters. An answer that notices could pass a test it should fail."""
+    text = edit(r"[\s/>=]", r"[\s/>]", edit("character in attribute name:", "character"))
+    text = edit("if _attr_key_re.search(key) is not None:",
+                "if _attr_key_re.search(key) or warnings.filters[5:] and '=' in key:", text)
+    message = refused(text, {"attrs": {"a=b": "y"}, "autospace": True})
+    assert "differently while the official tests run" in message
+
+
+def test_library_output_cannot_pose_as_a_sandbox_failure():
+    text = RIGHT.replace("    for key, value in d.items():", "    print('bwrap: no')\n    for key, value in d.items():", 1)
+    with built(JOB, {PATH: text}) as tree:
+        assert check(JOB, tree, JOB.seed) is None
+
+
+def test_measuring_a_hostile_answer_is_quick():
+    began = time.process_time()
+    path = "jinja2/compiler.py"
+    lines = (JOB.old / path).read_text().splitlines(True)
+    with pytest.raises(Rejected):
+        inspect_patch(JOB, {path: "q.q(q)\n" * 8000}, JOB.limit)
+    with pytest.raises(Rejected):
+        inspect_patch(JOB, {path: "".join(sorted(line for line in lines if line.startswith("from")))}, JOB.limit)
+    assert time.process_time() - began < 5
+
+
+@given(st.text("ab(", max_size=12), st.text("ab(", max_size=12), st.integers(0, 30))
+def test_distance_is_removed_plus_added(a, b, limit):
+    row = list(range(len(b) + 1))
+    for i, c in enumerate(a, 1):
+        last, row[0] = row[0], i
+        for j, d in enumerate(b, 1):
+            last, row[j] = row[j], last if c == d else 1 + min(row[j], row[j - 1])
+    assert _distance(a, b, limit) == min(row[-1], limit + 1)

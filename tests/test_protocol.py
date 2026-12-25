@@ -1,3 +1,4 @@
+import asyncio
 import json
 from pathlib import Path
 
@@ -6,7 +7,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from falsepass import ledger, protocol
-from falsepass.chain import Network, load, to_uids
+from falsepass.chain import Network, follow, load, save, to_uids
 from falsepass.export import write_pack
 from falsepass.job import Job
 from falsepass.ledger import BUDGET, MAX_PROOFS, PAY_ROUNDS, Proof, Term, settle
@@ -47,6 +48,10 @@ def test_official_runs_are_capped(monkeypatch):
     state = fresh()
     state.play(1, [said(CLAIMS[0], f"h{i}", i) for i in range(protocol.MAX_CLAIMS + 2)])
     assert [n["detail"] for n in state.notes].count("no") == protocol.MAX_CLAIMS
+    # Whoever used up the runs goes last from now on, so the same trick cannot block an honest miner twice.
+    monkeypatch.setattr(protocol, "prove", lambda job, files, x, checks: "missed bug")
+    state.play(2, [said(CLAIMS[0], f"h{i}", 0, 2) for i in range(protocol.MAX_CLAIMS)] + [said(CLAIMS[1], "honest", 9, 2)])
+    assert next(n["hotkey"] for n in state.notes if n["round"] == 2) == "honest"
 
 
 def test_pack_rejects_the_wrong_answers_and_accepts_the_right_one(tmp_path):
@@ -117,3 +122,11 @@ def test_recorded_chain_evidence_replays_to_the_recorded_weights():
         paid = sorted(v / BUDGET for v in state.weights(number).values())
         assert paid == sorted(v for k, v in row["weights"].items() if k != "owner")
         assert [n["detail"] for n in state.notes if n["round"] == number] == [n["detail"] for n in row["notes"]]
+
+
+def test_a_log_that_starts_late_is_refused(tmp_path):
+    results = Path(__file__).parent.parent / "docs" / "results"
+    net, late = Network(results / "localnet-network.json"), tmp_path / "late.jsonl"
+    save(late, net.terms[0].opened + 1, [])
+    with pytest.raises(SystemExit, match="first job opened"):
+        asyncio.run(follow(None, net, late, None))
