@@ -7,11 +7,11 @@ import re
 import sys
 import time
 import urllib.request
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from graft.judge import check_fix
+from graft.judge import Rejected, check_fix
 from graft.slot import Slot, all_slots
 from graft.tools import fuzz, hunks, incumbent, transplant
 
@@ -47,7 +47,12 @@ def examine(args):
            "applied": len(transplant(slot, all_hunks)[1])}
     files = incumbent(slot)
     if files is None:
-        return {**row, "incumbent": "cannot be built", "seconds": round(time.time() - start)}
+        try:
+            check_fix(slot, transplant(slot, all_hunks)[0])
+            reason = "no reason"
+        except Rejected as e:
+            reason = str(e)
+        return {**row, "incumbent": "cannot be built", "reason": reason, "seconds": round(time.time() - start)}
     x, verdict, tried = fuzz(slot, files, budget=budget)
     return {**row, "incumbent": verdict or "survived", "cost": check_fix(slot, files)["cost"], "tried": tried,
             "witness": x, "seconds": round(time.time() - start)}
@@ -56,7 +61,12 @@ def examine(args):
 if __name__ == "__main__":
     budget = int(sys.argv[1]) if len(sys.argv) > 1 else 4000
     with ProcessPoolExecutor(4) as pool:
-        rows = list(pool.map(examine, [(s.id, budget) for s in all_slots()]))
+        jobs = [pool.submit(examine, (s.id, budget)) for s in all_slots()]
+        rows = []
+        for job in as_completed(jobs):
+            rows.append(job.result())
+            print(json.dumps(rows[-1]), file=sys.stderr, flush=True)
+    rows.sort(key=lambda r: r["slot"])
     out = Path(__file__).resolve().parent.parent / "docs" / "results"
     out.mkdir(parents=True, exist_ok=True)
     (out / "gate.json").write_text(json.dumps(rows, indent=1) + "\n")

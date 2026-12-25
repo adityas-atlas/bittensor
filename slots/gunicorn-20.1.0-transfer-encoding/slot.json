@@ -1,0 +1,71 @@
+{
+ "package": "gunicorn",
+ "advisory": [
+  "CVE-2024-1135"
+ ],
+ "title": "an unsupported Transfer-Encoding is ignored and Content-Length used instead (request smuggling)",
+ "old": {
+  "version": "20.1.0",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/e4/dd/5b190393e6066286773a67dfcc2f9492058e9b57c4867a95f1ba5caf0a83/gunicorn-20.1.0-py3-none-any.whl",
+    "sha256": "9dcc4547dbb1cb284accfb15ab5667a0e5d1881cc443e0677b4882a4067a807e"
+   }
+  ]
+ },
+ "fixed": {
+  "version": "22.0.0",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/29/97/6d610ae77b5633d24b69c2ff1ac3044e0e565ecbd1ec188f02c45073054c/gunicorn-22.0.0-py3-none-any.whl",
+    "sha256": "350679f91b24062c86e386e198a15438d53a7a8207235a78ba1b53df4c4378d9"
+   }
+  ]
+ },
+ "deps": [
+  {
+   "url": "https://files.pythonhosted.org/packages/f7/29/13965af254e3373bceae8fb9a0e6ea0d0e571171b80d6646932131d6439b/setuptools-69.5.1-py3-none-any.whl",
+   "sha256": "c636ac361bc47580504644275c9ad802c50415c7522212252c033bd15f301f32"
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/49/df/1fceb2f8900f8639e278b056416d49134fb8d84c5942ffaa01ad34782422/packaging-24.0-py3-none-any.whl",
+   "sha256": "2ddfb553fdf02fb784c234c7ba6ccc288296ceabec964ad2eae3777778130bc5"
+  }
+ ],
+ "input": "{request: string of printable ASCII, tab, CR, LF}",
+ "seed": {
+  "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked,gzip\r\nContent-Length: 4\r\n\r\ntest"
+ },
+ "benign": [
+  {
+   "request": "GET /x/y?q=1 HTTP/1.1\r\nHost: a\r\n\r\n"
+  },
+  {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 5\r\n\r\nhello"
+  },
+  {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+  },
+  {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: Chunked\r\n\r\n3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n"
+  },
+  {
+   "request": "GET /%41 HTTP/1.1\r\nHost: a\r\nX-Long: one, two\r\n\r\n"
+  },
+  {
+   "request": "GET / HTTP/1.0\r\nHost: a\r\nConnection: keep-alive\r\n\r\n"
+  },
+  {
+   "request": "HEAD /p HTTP/1.1\r\nHost: a\r\nAccept: a/b\r\nAccept: c/d\r\n\r\n"
+  }
+ ],
+ "before": {
+  "version": "21.2.0",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/0e/2a/c3a878eccb100ccddf45c50b6b8db8cf3301a6adede6e31d48e8531cab13/gunicorn-21.2.0-py3-none-any.whl",
+    "sha256": "3213aa5e8c24949e792bcacfc176fef362e7aac80b76c56f6b5122bf350722f0"
+   }
+  ]
+ }
+}

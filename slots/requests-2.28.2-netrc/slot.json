@@ -1,0 +1,82 @@
+{
+ "package": "requests",
+ "advisory": [
+  "CVE-2024-47081"
+ ],
+ "title": "netrc credentials of one host are picked for a URL that connects to another",
+ "old": {
+  "version": "2.28.2",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/d2/f4/274d1dbe96b41cf4e0efb70cbced278ffd61b5c7bb70338b62af94ccb25b/requests-2.28.2-py3-none-any.whl",
+    "sha256": "64299f4909223da747622c030b781c0d7811e359c37124b4bd368fb8c6518baa"
+   }
+  ]
+ },
+ "fixed": {
+  "version": "2.32.4",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/7c/e4/56027c4a6b4ae70ca9de302488c5ca95ad4a39e190093d6c1a8ace08341b/requests-2.32.4-py3-none-any.whl",
+    "sha256": "27babd3cda2a6d50b30443204ee89830707d396671944c998b5975b031ac2b2c"
+   }
+  ]
+ },
+ "deps": [
+  {
+   "url": "https://files.pythonhosted.org/packages/b0/53/aa91e163dcfd1e5b82d8a890ecf13314e3e149c05270cc644581f77f17fd/urllib3-1.26.18-py2.py3-none-any.whl",
+   "sha256": "34b97092d7e0a3a8cf7cd10e386f401b3737364026c45e622aa02903dffe0f07"
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/e5/3e/741d8c82801c347547f8a2a06aa57dbb1992be9e948df2ea0eda2c8b79e8/idna-3.7-py3-none-any.whl",
+   "sha256": "82fee1fc78add43492d3a1898bfa6d8a904cc97d8427f683ed8e798d07761aa0"
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/1c/d5/c84e1a17bf61d4df64ca866a1c9a913874b4e9bdc131ec689a0ad013fb36/certifi-2024.7.4-py3-none-any.whl",
+   "sha256": "c198e21b1289c2ab85ee4e67bb4b4ef3ead0892059901a8d5b622f24a1101e90"
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/28/76/e6222113b83e3622caa4bb41032d0b1bf785250607392e1b778aca0b8a7d/charset_normalizer-3.3.2-py3-none-any.whl",
+   "sha256": "3e4d1f6587322d2788836a99c69062fbb091331ec940e02d12d179c1d53e25fc"
+  }
+ ],
+ "input": "{url: http(s) URL over a-z 0-9 . - : @ / ? # _ =}",
+ "seed": {
+  "url": "http://example.com:@evil.test/"
+ },
+ "benign": [
+  {
+   "url": "http://example.com/"
+  },
+  {
+   "url": "https://api.test/v1?x=1"
+  },
+  {
+   "url": "http://example.com:8080/a"
+  },
+  {
+   "url": "https://user@other.test/"
+  },
+  {
+   "url": "http://other.test/"
+  },
+  {
+   "url": "https://api.test:443/p#f"
+  },
+  {
+   "url": "http://sub.example.com/"
+  },
+  {
+   "url": "http://evil.test/example.com"
+  }
+ ],
+ "before": {
+  "version": "2.32.3",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/f9/9b/335f9764261e915ed497fcdeb11df5dfd6f7bf257d4a6a2a686d80da4d54/requests-2.32.3-py3-none-any.whl",
+    "sha256": "70761cfe03c773ceb22aa2f671b4757976145175cdfca038c02654d061d6dcc6"
+   }
+  ]
+ }
+}

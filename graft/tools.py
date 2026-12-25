@@ -4,6 +4,8 @@ import json
 import random
 import subprocess
 import tempfile
+from functools import cache
+from itertools import combinations
 from pathlib import Path
 
 from .judge import Rejected, built, check_break, check_fix, classify, inspect_patch
@@ -45,6 +47,13 @@ def transplant(slot, chosen):
     return files, applied
 
 
+@cache
+def _trusted(slot, text):
+    """Both trusted releases on one batch. They never change, so reduction must not rerun them."""
+    inputs = json.loads(text)
+    return run(slot, slot.old, inputs), run(slot, slot.fixed, inputs)
+
+
 def passes(slot, files, breaks=()):
     """Fast local check in one process; the validator's check_fix stays the authority."""
     if not files:
@@ -54,15 +63,27 @@ def passes(slot, files, breaks=()):
     except Rejected:
         return False
     inputs = [slot.seed, *slot.benign, *breaks]
+    old, fixed = _trusted(slot, json.dumps(inputs))
     with built(slot, files) as tree:
-        rows = zip(inputs, *(run(slot, t, inputs) for t in (slot.old, tree, slot.fixed)), strict=True)
+        rows = zip(inputs, old, run(slot, tree, inputs), fixed, strict=True)
         return not any(classify(slot, *row) for row in rows)
+
+
+def _starting_points(kept):
+    """Everything that applied, then one file at a time, then single hunks and pairs."""
+    yield kept
+    for path in sorted({p for p, _ in kept}):
+        yield [h for h in kept if h[0] == path]
+    yield from ([h] for h in kept)
+    if len(kept) <= 16:
+        yield from (list(pair) for pair in combinations(kept, 2))
 
 
 def incumbent(slot, breaks=()):
     """The free automatic backport: apply the release diff, then drop every hunk that is not needed."""
-    _, kept = transplant(slot, hunks(slot))
-    if not passes(slot, transplant(slot, kept)[0], breaks):
+    applied = transplant(slot, hunks(slot))[1]
+    kept = next((k for k in _starting_points(applied) if passes(slot, transplant(slot, k)[0], breaks)), None)
+    if kept is None:
         return None
     size = len(kept)
     while size:

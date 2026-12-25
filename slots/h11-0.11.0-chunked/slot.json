@@ -1,0 +1,78 @@
+{
+ "package": "h11",
+ "advisory": [
+  "CVE-2025-43859"
+ ],
+ "title": "chunked body accepted without checking the CRLF after chunk data (request smuggling)",
+ "old": {
+  "version": "0.11.0",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/b2/79/9c5f5cd738ec2a9b26453b3093915c0999f24454e2773921025c03b5509e/h11-0.11.0-py2.py3-none-any.whl",
+    "sha256": "ab6c335e1b6ef34b205d5ca3e228c9299cc7218b049819ec84a388c2525e5d87"
+   }
+  ]
+ },
+ "fixed": {
+  "version": "0.16.0",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/04/4b/29cac41a4d98d144bf5f6d33995617b185d14b22401f75ca86f384e87ff1/h11-0.16.0-py3-none-any.whl",
+    "sha256": "63cf8bbe7522de3bf65932fda1d9c2772064ffb3dae62d55932da54b31cb6c86"
+   }
+  ]
+ },
+ "deps": [],
+ "input": "{body: str over 0-9a-zA-F ; = space CR LF, cut: int split point}",
+ "seed": {
+  "body": "3\r\nabcXX0\r\n\r\n",
+  "cut": 0
+ },
+ "benign": [
+  {
+   "body": "3\r\nabc\r\n0\r\n\r\n",
+   "cut": 0
+  },
+  {
+   "body": "3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n",
+   "cut": 7
+  },
+  {
+   "body": "a\r\n0123456789\r\n0\r\n\r\n",
+   "cut": 9
+  },
+  {
+   "body": "5;k=v\r\nhello\r\n0\r\n\r\n",
+   "cut": 2
+  },
+  {
+   "body": "0\r\n\r\n",
+   "cut": 1
+  },
+  {
+   "body": "3\r\nabc\r\n0\r\nx-t: 1\r\n\r\n",
+   "cut": 0
+  },
+  {
+   "body": "3\r\nabc\r\n0\r\n\r\nGET",
+   "cut": 0
+  },
+  {
+   "body": "5\r\nab",
+   "cut": 0
+  },
+  {
+   "body": "4\r\n\r\n\r\n\r\n0\r\n\r\n",
+   "cut": 4
+  }
+ ],
+ "before": {
+  "version": "0.15.0",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/be/df/b7f5fb41d8a028392661f3507b5d3ef41dafebee7b95dce68cf5697e3710/h11-0.15.0-py3-none-any.whl",
+    "sha256": "ba64a7de94075657373ea90d9bd313a1429ba54868e702702ebeb089054f9812"
+   }
+  ]
+ }
+}
