@@ -1,0 +1,276 @@
+{
+ "netuid": 3,
+ "agree": true,
+ "validators": {
+  "validator-1": [
+   {
+    "round": 10,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [],
+    "incentive": {}
+   },
+   {
+    "round": 11,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "finder": 0.1,
+     "owner": 0.9
+    },
+    "notes": [
+     {
+      "round": 11,
+      "hotkey": "backdoor",
+      "id": "f42f84988d486a07",
+      "outcome": "refused",
+      "detail": "answer has size 115, larger than the reference answer's 107"
+     },
+     {
+      "round": 11,
+      "hotkey": "guesser",
+      "id": "5e647d345b8a852f",
+      "outcome": "refused",
+      "detail": "official tests reject it: test_filters.py::TestFilter::test_xmlattr_key_invalid[/] and 2 more"
+     },
+     {
+      "round": 11,
+      "hotkey": "finder",
+      "id": "24cad52185679ba7",
+      "outcome": "proven",
+      "detail": "missed bug in jinja2-2.11.3-format-dunder"
+     },
+     {
+      "round": 11,
+      "hotkey": "honest",
+      "id": "6ab4c4a4bad9dcee",
+      "outcome": "refused",
+      "detail": "not proven wrong: behaves like the answer key"
+     },
+     {
+      "round": 11,
+      "hotkey": "peeker",
+      "id": "f9f89e19c4659bed",
+      "outcome": "refused",
+      "detail": "new capability: import sys"
+     }
+    ],
+    "incentive": {}
+   },
+   {
+    "round": 12,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "finder": 0.1,
+     "search": 0.1,
+     "second": 0.1,
+     "owner": 0.7
+    },
+    "notes": [
+     {
+      "round": 12,
+      "hotkey": "search",
+      "id": "f7f1718cf766155d",
+      "outcome": "proven",
+      "detail": "regression in jinja2-2.11.3-xmlattr"
+     },
+     {
+      "round": 12,
+      "hotkey": "second",
+      "id": "42fb867001b58e36",
+      "outcome": "proven",
+      "detail": "missed bug in jinja2-2.11.3-format-dunder"
+     },
+     {
+      "round": 12,
+      "hotkey": "copier",
+      "id": "f9d5b41548ae7797",
+      "outcome": "refused",
+      "detail": "already caught by {\"method\": \"format\", \"route\": \"map\", \"root\": \"0\", \"path\": [[\"attr\", \"__class__\"]], \"target\": \"page\"}"
+     }
+    ],
+    "incentive": {
+     "owner": 0.9,
+     "finder": 0.1
+    }
+   },
+   {
+    "round": 13,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "finder": 0.1,
+     "search": 0.1,
+     "second": 0.1,
+     "owner": 0.7
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 0.7,
+     "finder": 0.1,
+     "search": 0.1,
+     "second": 0.1
+    }
+   },
+   {
+    "round": 14,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "search": 0.2,
+     "second": 0.1,
+     "owner": 0.7
+    },
+    "notes": [
+     {
+      "round": 14,
+      "hotkey": "search",
+      "id": "689028d123217dbf",
+      "outcome": "proven",
+      "detail": "missed bug in jinja2-2.11.3-xmlattr"
+     }
+    ],
+    "incentive": {}
+   }
+  ],
+  "validator-2": [
+   {
+    "round": 10,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [],
+    "incentive": {}
+   },
+   {
+    "round": 11,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "finder": 0.1,
+     "owner": 0.9
+    },
+    "notes": [
+     {
+      "round": 11,
+      "hotkey": "backdoor",
+      "id": "f42f84988d486a07",
+      "outcome": "refused",
+      "detail": "answer has size 115, larger than the reference answer's 107"
+     },
+     {
+      "round": 11,
+      "hotkey": "guesser",
+      "id": "5e647d345b8a852f",
+      "outcome": "refused",
+      "detail": "official tests reject it: test_filters.py::TestFilter::test_xmlattr_key_invalid[/] and 2 more"
+     },
+     {
+      "round": 11,
+      "hotkey": "finder",
+      "id": "24cad52185679ba7",
+      "outcome": "proven",
+      "detail": "missed bug in jinja2-2.11.3-format-dunder"
+     },
+     {
+      "round": 11,
+      "hotkey": "honest",
+      "id": "6ab4c4a4bad9dcee",
+      "outcome": "refused",
+      "detail": "not proven wrong: behaves like the answer key"
+     },
+     {
+      "round": 11,
+      "hotkey": "peeker",
+      "id": "f9f89e19c4659bed",
+      "outcome": "refused",
+      "detail": "new capability: import sys"
+     }
+    ],
+    "incentive": {}
+   },
+   {
+    "round": 12,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "finder": 0.1,
+     "search": 0.1,
+     "second": 0.1,
+     "owner": 0.7
+    },
+    "notes": [
+     {
+      "round": 12,
+      "hotkey": "search",
+      "id": "f7f1718cf766155d",
+      "outcome": "proven",
+      "detail": "regression in jinja2-2.11.3-xmlattr"
+     },
+     {
+      "round": 12,
+      "hotkey": "second",
+      "id": "42fb867001b58e36",
+      "outcome": "proven",
+      "detail": "missed bug in jinja2-2.11.3-format-dunder"
+     },
+     {
+      "round": 12,
+      "hotkey": "copier",
+      "id": "f9d5b41548ae7797",
+      "outcome": "refused",
+      "detail": "already caught by {\"method\": \"format\", \"route\": \"map\", \"root\": \"0\", \"path\": [[\"attr\", \"__class__\"]], \"target\": \"page\"}"
+     }
+    ],
+    "incentive": {
+     "owner": 0.9,
+     "finder": 0.1
+    }
+   },
+   {
+    "round": 13,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "finder": 0.1,
+     "search": 0.1,
+     "second": 0.1,
+     "owner": 0.7
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 0.7,
+     "finder": 0.1,
+     "search": 0.1,
+     "second": 0.1
+    }
+   },
+   {
+    "round": 14,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "search": 0.2,
+     "second": 0.1,
+     "owner": 0.7
+    },
+    "notes": [
+     {
+      "round": 14,
+      "hotkey": "search",
+      "id": "689028d123217dbf",
+      "outcome": "proven",
+      "detail": "missed bug in jinja2-2.11.3-xmlattr"
+     }
+    ],
+    "incentive": {}
+   }
+  ]
+ }
+}

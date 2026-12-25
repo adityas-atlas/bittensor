@@ -1,0 +1,1514 @@
+[
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!$%&'*+.^_`|~0-9A-Za-z-]+:[\\t -~\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTrans#er-Encoding: Chunked\r\n\r\n3\r\nabc\r\n2\r\nde\r\n0\r\n\r\n"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$&'*+.^_`|~0-9A-Za-z-]+:[\\t -~\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encod%2f%2fng: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$%'*+.^_`|~0-9A-Za-z-]+:[\\t -~\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nCo&&&&&&&&-Length: 5\r\n\r\nhell\r\n\r\n########\n\r\n\r\n\r\n"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$%&'*+^_`|~0-9A-Za-z-]+:[\\t -~\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-..ncoding: gzip, chunked\r\n\r\n0\r\n\r\n"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$%&'*+.^_`~0-9A-Za-z-]+:[\\t -~\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "GET /%41 HTTP/1.1\r\nH|st: a\r\nX-Long: one, two\r\n\r\n"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$%&'*+.^_`|~0-9A-Za-z-]+:[ -~\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "GET / HTTP/1.0\r\nHost: a\r\nConnection: keep\t\t-al\tive\r\n\r\n"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$%&'*+.^_`|~0-9A-Za-z-]+:[\\t\\x20-\\x7e\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b'\\r\\n\\r')\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "POST / HTTP/1.</a>\nHost: a\r\nContent-Length: 5\r\n\r%%%%%%%%\nhello"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$%&'*+.^_`|~0-9A-Za-z-]+:[\\t\\x20-\\x7e\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if False:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: Chunked\r\n\r\n3\r\nabc\r\n2\r\nde\r-->-->\n"
+  },
+  "verdict": "regression"
+ },
+ {
+  "edits": {
+   "waitress/parser.py": [
+    [
+     39,
+     0,
+     [
+      ")\n",
+      "\n",
+      "# RFC 7230 token, colon, and a value without control characters\n",
+      "HEADER_FIELD = re.compile(\n",
+      "    b\"[!#$%&'*+.^_`|~0-9A-Za-z-]+:[\\t\\x20-\\x7e\\x80-\\xff]*$\"\n"
+     ]
+    ],
+    [
+     167,
+     1,
+     [
+      "        index = header_plus.find(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     170,
+     1,
+     [
+      "            header = header_plus[index + 2 :]\n"
+     ]
+    ],
+    [
+     174,
+     0,
+     [
+      "\n",
+      "        if b\"\\r\" in first_line or b\"\\n\" in first_line:\n",
+      "            raise ParsingError(\"Bare CR or LF found in HTTP message\")\n"
+     ]
+    ],
+    [
+     181,
+     0,
+     [
+      "            if not HEADER_FIELD.match(line):\n",
+      "                raise ParsingError(\"Invalid header\")\n",
+      "\n"
+     ]
+    ],
+    [
+     221,
+     1,
+     [
+      "            encodings = [encoding.strip().lower() for encoding in te.split(\",\") if encoding]\n",
+      "\n",
+      "            for encoding in encodings:\n",
+      "                if encoding not in {\"chunked\"}:\n",
+      "                    raise ParsingError(\"Transfer-Encoding requested is not supported.\")\n",
+      "\n",
+      "            if encodings and encodings[-1] == \"chunked\":\n"
+     ]
+    ],
+    [
+     234,
+     1,
+     [
+      "                raise ParsingError(\"Content-Length is invalid\")\n"
+     ]
+    ],
+    [
+     272,
+     1,
+     [
+      "    lines = header.split(b\"\\r\\n\")\n"
+     ]
+    ],
+    [
+     274,
+     0,
+     [
+      "        if not line:\n",
+      "            continue\n",
+      "\n",
+      "        if b\"\\r\" in line or b\"\\n\" in line:\n",
+      "            raise ParsingError('Bare CR or LF found in header line \"%s\"' % tostr(line))\n",
+      "\n"
+     ]
+    ]
+   ],
+   "waitress/utilities.py": [
+    [
+     39,
+     6,
+     [
+      "    pos = s.find(b\"\\r\\n\\r\\n\")\n"
+     ]
+    ],
+    [
+     46,
+     7,
+     [
+      "    if pos >= 0:\n",
+      "        pos += 4\n",
+      "\n",
+      "    return pos\n"
+     ]
+    ]
+   ],
+   "waitress/receiver.py": [
+    [
+     59,
+     0,
+     [
+      "    validate_chunk_end = False\n",
+      "    chunk_end = b\"\"\n"
+     ]
+    ],
+    [
+     88,
+     0,
+     [
+      "\n",
+      "                if self.chunk_remainder == 0:\n",
+      "                    self.validate_chunk_end = True\n",
+      "            elif self.validate_chunk_end:\n",
+      "                s = self.chunk_end + s\n",
+      "\n",
+      "                pos = s.find(b\"\\r\\n\")\n",
+      "\n",
+      "                if pos < 0 and len(s) < 2:\n",
+      "                    self.chunk_end = s\n",
+      "                    s = b\"\"\n",
+      "                else:\n",
+      "                    self.chunk_end = b\"\"\n",
+      "                    if pos == 0:\n",
+      "                        # Chop off the terminating CR LF from the chunk\n",
+      "                        s = s[2:]\n",
+      "                    else:\n",
+      "                        self.error = BadRequest(\"Chunk not properly terminated\")\n",
+      "                        self.all_chunks_received = True\n",
+      "\n",
+      "                    # Always exit this loop\n",
+      "                    self.validate_chunk_end = False\n"
+     ]
+    ],
+    [
+     91,
+     1,
+     [
+      "                pos = s.find(b'\\r')\n"
+     ]
+    ],
+    [
+     99,
+     1,
+     [
+      "                    s = s[pos + 2 :]\n"
+     ]
+    ],
+    [
+     128,
+     4,
+     []
+    ]
+   ]
+  },
+  "x": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: Chunked\r\n\r\n3\r\nabc\r\n2\r\nde\r\n0\r</a></a>\n\r\n"
+  },
+  "verdict": "regression"
+ }
+]

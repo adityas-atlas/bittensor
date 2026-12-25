@@ -12,6 +12,7 @@ class Term:
     opened: int
     rounds: int
     price: int  # units per proof and pay round, set by the operator from the fee for this job
+    free_checks: bool = True  # start from what the free search already found, so nobody is paid for that
 
 
 @dataclass(frozen=True)

@@ -1,0 +1,19 @@
+{
+ "netuid": 3,
+ "round_blocks": 120,
+ "jobs": [
+  {
+   "id": "jinja2-2.11.3-xmlattr",
+   "opened": 11,
+   "rounds": 5,
+   "price": 100000,
+   "free_checks": false
+  },
+  {
+   "id": "jinja2-2.11.3-format-dunder",
+   "opened": 11,
+   "rounds": 5,
+   "price": 100000
+  }
+ ]
+}

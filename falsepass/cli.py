@@ -30,7 +30,7 @@ def grade(args):
     job = Job(data["job"])
     with built(job, from_edits(job, data["edits"])) as tree:
         failed = job.required - official(job, tree)
-        found = caught(job, tree, state.checks(job.id) if state else job.checks)
+        found = caught(job, tree, state.checks(job.id) if state else job.checks())
     print("official tests:", "REJECT, " + min(failed) if failed else f"ACCEPT, all {len(job.required)} pass")
     print("hardened tests:", "ACCEPT" if found is None else "REJECT, wrong on " + json.dumps(found))
     return int(bool(failed or found))
@@ -44,7 +44,7 @@ def claim(args):
     data, state = json.loads(Path(args.claim).read_text()), _state(args)
     job = Job(data["job"])
     try:
-        verdict = prove(job, from_edits(job, data["edits"]), data["x"], state.checks(job.id) if state else job.checks)
+        verdict = prove(job, from_edits(job, data["edits"]), data["x"], state.checks(job.id) if state else job.checks())
     except Rejected as e:
         print(f"refused: {e}")
         return 1
@@ -93,18 +93,15 @@ def miner(args):
     import bittensor as bt
 
     from . import miner as m
-    from .chain import Network, follow, submit
-    from .protocol import encode
+    from .chain import Network, mine
     decide = m.prepared(args.claim) if args.claim else m.mutator(args.budget)
 
+    def report(number, sent, payload):
+        print(json.dumps({"round": number, "submitted_in": sent, "payload": payload}), flush=True)
+
     async def main():
-        net, wallet = Network(args.network), _wallet(args)
         async with bt.Client(args.endpoint) as client:
-            async def act(number, state):
-                payload = await asyncio.to_thread(decide, state, number + 1, wallet.hotkey.ss58_address)
-                sent = await submit(client, net, wallet, encode(payload)) if payload else None
-                print(json.dumps({"round": number, "submitted_in": sent, "payload": payload}), flush=True)
-            await follow(client, net, args.log, act)
+            await mine(client, Network(args.network), _wallet(args), args.log, decide, report=report)
     asyncio.run(main())
 
 

@@ -8,7 +8,7 @@ import bittensor as bt
 
 from .job import Job
 from .ledger import BUDGET, Term
-from .protocol import CHUNKS, State, Submission, commitment
+from .protocol import CHUNKS, State, Submission, commitment, encode
 
 TAG = "fp1"
 
@@ -144,6 +144,21 @@ async def follow(client, net, log, act, rounds=None):
         await act(number, state)
         number += 1
     return state
+
+
+async def mine(client, net, wallet, log, decide, rounds=None, report=lambda *_: None):
+    """Follow the subnet and submit whatever `decide(state, next round, hotkey)` returns."""
+    pending = -1  # deciding again before the last claim is judged would only repeat it
+
+    async def act(number, state):
+        nonlocal pending
+        if number < pending:
+            return
+        payload = await asyncio.to_thread(decide, state, number + 1, wallet.hotkey.ss58_address)
+        if payload:
+            pending = await submit(client, net, wallet, encode(payload))
+        report(number, pending if payload else None, payload)
+    await follow(client, net, log, act, rounds)
 
 
 async def set_weights(client, net, wallet, state, number):

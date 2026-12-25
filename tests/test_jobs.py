@@ -33,7 +33,7 @@ def test_official_grader_is_the_real_one(job):
     assert job.required <= official(job, job.fixed)
     with built(job, from_edits(job, job.reference)) as tree:
         assert job.required <= official(job, tree)
-        assert caught(job, tree, job.checks) is None, "hardening must never reject the right answer"
+        assert caught(job, tree, job.checks()) is None, "hardening must never reject the right answer"
 
 
 @pytest.mark.parametrize("job", JOBS, ids=lambda j: j.id)

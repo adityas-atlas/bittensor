@@ -1,0 +1,26 @@
+{
+ "claims": {
+  "small": 3,
+  "medium": 15,
+  "large": 20
+ },
+ "paid_in_open_market": {
+  "large": 18,
+  "medium": 8
+ },
+ "distinct_per_job": {
+  "bleach-3.2.0-clean-mxss": 6,
+  "jinja2-2.11.3-format-dunder": 4,
+  "jinja2-2.11.3-xmlattr": 5,
+  "mistune-0.7.4-footnote-xss": 6,
+  "sqlparse-0.4.1-recursion": 5
+ },
+ "free_search_per_job": {
+  "bleach-3.2.0-clean-mxss": 0,
+  "jinja2-2.11.3-format-dunder": 0,
+  "jinja2-2.11.3-xmlattr": 5,
+  "mistune-0.7.4-footnote-xss": 0,
+  "sqlparse-0.4.1-recursion": 0
+ },
+ "distinct": 26
+}

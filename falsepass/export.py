@@ -8,6 +8,8 @@ from .sandbox import run
 TEST = '''"""Extra checks for {package}, each one bought with a wrong answer that passed the official tests.
 
 Put the package under test on PYTHONPATH and run: python -m pytest test_falsepass.py
+Add -k missed to keep only checks where the bug itself survives. The regression checks also hold an answer
+to behaviour that the old and fixed releases share, which a valid but different design might change.
 """
 import json
 from pathlib import Path
@@ -19,7 +21,7 @@ import pytest
 CHECKS = json.loads(Path(__file__).with_name("checks.json").read_text())
 
 
-@pytest.mark.parametrize("check", CHECKS, ids=lambda c: json.dumps(c["input"])[:80])
+@pytest.mark.parametrize("check", CHECKS, ids=lambda c: c["kind"] + " " + json.dumps(c["input"])[:80])
 def test_falsepass(check):
     try:
         result = {{"ok": json.loads(json.dumps(probe.run(check["input"])))}}
@@ -36,7 +38,7 @@ def write_pack(job, found, out):
     out.mkdir(parents=True, exist_ok=True)
     checks = []
     for f in found:
-        row = {"input": f["x"]}
+        row = {"kind": f["verdict"], "input": f["x"]}
         if f["verdict"] == REGRESSION:
             row["expected"] = run(job, job.fixed, [f["x"]])[0]
         checks.append(row)

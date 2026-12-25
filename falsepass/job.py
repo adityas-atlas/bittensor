@@ -99,10 +99,9 @@ class Job:
         from .protocol import from_edits
         return inspect_patch(self, from_edits(self, self.reference))
 
-    @property
-    def checks(self):
+    def checks(self, baseline=True):
         """What an answer must already survive before anyone is paid."""
-        return [self.seed, *self.benign, *(b["x"] for b in self.baseline)]
+        return [self.seed, *self.benign, *(b["x"] for b in self.baseline if baseline)]
 
     @property
     def seed(self):

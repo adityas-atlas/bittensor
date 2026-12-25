@@ -6,7 +6,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from falsepass import ledger, protocol
-from falsepass.chain import to_uids
+from falsepass.chain import Network, load, to_uids
 from falsepass.export import write_pack
 from falsepass.job import Job
 from falsepass.ledger import BUDGET, MAX_PROOFS, PAY_ROUNDS, Proof, Term, settle
@@ -106,3 +106,14 @@ def test_hostile_edits_are_refused(edits):
 def test_edits_round_trip():
     files = from_edits(JOB, JOB.reference)
     assert from_edits(JOB, to_edits(JOB, files)) == files
+
+
+def test_recorded_chain_evidence_replays_to_the_recorded_weights():
+    results = Path(__file__).parent.parent / "docs" / "results"
+    recorded = json.loads((results / "localnet.json").read_text())["validators"]["validator-1"]
+    state = Network(results / "localnet-network.json").state()
+    for (number, submissions), row in zip(load(results / "localnet-evidence.jsonl"), recorded, strict=True):
+        state.play(number, submissions)
+        paid = sorted(v / BUDGET for v in state.weights(number).values())
+        assert paid == sorted(v for k, v in row["weights"].items() if k != "owner")
+        assert [n["detail"] for n in state.notes if n["round"] == number] == [n["detail"] for n in row["notes"]]

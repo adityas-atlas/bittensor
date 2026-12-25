@@ -115,7 +115,8 @@ class State:
                 self._note(s, "refused", str(e))
 
     def checks(self, job_id):
-        return [*self.jobs[job_id].checks, *(f["x"] for f in self.found.get(job_id, []))]
+        term = next(t for t in self.terms if t.id == job_id)
+        return [*self.jobs[job_id].checks(term.free_checks), *(f["x"] for f in self.found.get(job_id, []))]
 
     def weights(self, number):
         return ledger.settle(self.terms, self.proofs, number)

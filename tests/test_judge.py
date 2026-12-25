@@ -1,4 +1,6 @@
 """Attempts to be paid without finding a weakness in the official tests."""
+import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -28,7 +30,8 @@ def edit(old, new, text=RIGHT):
 
 def test_official_cve_test_accepts_an_answer_that_only_refuses_equals_signs():
     """Upstream tests seven separators, but every payload also holds '=', so only '=' is really tested."""
-    assert prove(JOB, {PATH: edit(r"[\s/>=]", "[=]")}, SLASH, JOB.benign) == MISSED
+    example = json.loads((Path(__file__).parent.parent / "examples" / "only-equals.json").read_text())
+    assert prove(JOB, from_edits(JOB, example["edits"]), example["x"], JOB.benign) == MISSED
 
 
 def test_right_answer_cannot_be_sold_as_wrong():
