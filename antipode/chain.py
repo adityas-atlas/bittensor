@@ -47,13 +47,16 @@ class World:
     files: dict  # id -> log.File, living ones only
     hashes: dict
     graph: object
+    judges: list  # [(stake, address, digest of the last report)] of the validators
+    nodes: list  # address of everyone who may hold a file, a paper or a veto, newcomers included
+    unconfirmed: frozenset = frozenset()  # files a customer sees without the word of the chain
 
 
 class Chain:
-    """`trusting`: a customer who only wants their files back, see _any_log."""
+    """`rescue`: a customer who wants their files back, whatever the operator does. See _salvage."""
 
-    def __init__(self, client, net, reader=None, trusting=False):
-        self.client, self.net, self.reader, self.trusting = client, net, reader or log.Reader(), trusting
+    def __init__(self, client, net, reader=None, rescue=False):
+        self.client, self.net, self.reader, self.rescue = client, net, reader or log.Reader(), rescue
         self.hashes = {}
 
     async def commit(self, wallet, text):
@@ -65,10 +68,11 @@ class Chain:
             await asyncio.sleep(min(6, max(0.1, (block - now) * 0.1)))
         return now
 
-    async def _said(self, view, hotkey, tag=TAG):
+    async def said(self, view, hotkey):
+        """(tag, words, block) of the last commitment of this hotkey."""
         c = await view.read("channel_commitment", netuid=self.net.netuid, channel=0, hotkey_ss58=hotkey)
         words = c.data.split() if c and isinstance(c.data, str) else []
-        return (words[1:], c.block) if words[:1] == [tag] else ([], 0)
+        return (words[0], words[1:], c.block) if words else ("", [], 0)
 
     async def _hash(self, block):
         if block not in self.hashes:
@@ -77,87 +81,106 @@ class Chain:
         return self.hashes[block]
 
     async def head(self, view, graph):
-        words, block = await self._said(view, graph.owner_hotkey)
-        return (int(words[0]), words[1], block) if len(words) == 2 else (0, "", 0)
+        """(number of entries, hash, block of the commitment). Nonsense counts as an empty log."""
+        tag, words, block = await self.said(view, graph.owner_hotkey)
+        fine = tag == TAG and len(words) == 2 and words[0].isdecimal() and len(words[0]) < 10
+        return (int(words[0]), words[1], block) if fine else (0, "", 0)
 
-    async def _read_log(self, on_chain, at, miners):
-        """From the operator, or from any miner if the operator is gone. The chain says which copy is true."""
-        try:
-            return self.reader.update(await asyncio.to_thread(get, f"{self.net.operator}/log"), on_chain, at)
-        except OSError as e:
-            print(f"operator unreachable, asking the miners for the file list: {e}", file=sys.stderr)
-        for m in miners.values():
+    async def _papers(self, addresses):
+        """The operator's log first, then every node's, as they arrive. Hostile ones are only skipped."""
+        async def fetched(address):
             try:
-                if paper := await node.paper(m.address, node.LOG):
-                    return self.reader.update(json.loads(paper)[0], on_chain, at)
-            except (log.BadLog, KeyError, TypeError, ValueError):
+                if not address:
+                    return await asyncio.to_thread(get, f"{self.net.operator}/log")
+                raw = await node.paper(address, node.LOG)
+                return json.loads(raw)[0] if raw else None  # nothing there, or nobody
+            except Exception as e:  # noqa: BLE001  whatever a stranger sends must not stop us
+                print(f"a source of the file list failed: {type(e).__name__} {str(e)[:80]}", file=sys.stderr)
+        sources = (fetched(a) for a in [None, *addresses])
+        for one in asyncio.as_completed(list(sources), timeout=60) if self.rescue else sources:
+            try:
+                yield await one
+            except TimeoutError:
+                return
+
+    async def _follow(self, head, committed, now, addresses):
+        """From the operator, or from any node if the operator is gone. The chain says which copy is true."""
+        papers = self._papers(addresses)
+        async for entries in papers:
+            if entries is None:
                 continue
-        if not self.reader.entries and not self.trusting:
+            try:
+                self.reader.update(entries, head, committed, now)
+                return await papers.aclose()
+            except log.BadLog as e:
+                print(f"refused a file list: {e}", file=sys.stderr)
+        if not self.reader.entries:
             raise ConnectionError("nobody has the newest file list, and this node has never seen one")
-        print("nobody has the newest list, continuing with an older one", file=sys.stderr)
-        if self.trusting:
-            await self._any_log(miners)
+        print("nobody has the newest file list, keeping the last good one", file=sys.stderr)
 
-    async def _any_log(self, miners):
-        """For a customer: the longest list any miner has. An old or false list can hide files, never fake them,
-        because each byte is checked against the customer's own key."""
-        for m in miners.values():
-            try:
-                entries = json.loads(await node.paper(m.address, node.LOG) or b"[[]]")[0]
-                log.replay(entries)
-                if len(entries) > len(self.reader.entries):
-                    self.reader.entries = entries
-            except (log.BadLog, KeyError, TypeError, ValueError, IndexError):
-                continue
+    async def _salvage(self, addresses):
+        """{id: File} from every list anybody has, true or not. A store entry proves itself: its id is the hash of
+        its content, and only the recovery kit opens the bytes. So a false list can hide nothing and fake nothing."""
+        files = {}
+        async for entries in self._papers(addresses):
+            for entry in entries if type(entries) is list else ():
+                try:
+                    if entry["ask"]["op"] == "store":
+                        file = log.file_in(entry)
+                        files.setdefault(file.id, file)
+                except (log.BadLog, KeyError, TypeError):
+                    continue
+        return files
 
     async def look(self, block=None):
         """Everything the rules need, as of one block, so that validators agree."""
         block = block or await self.client.block() - 1
         view = await self.client.at(block)
         graph = await view.subnets.metagraph(self.net.netuid, commitments=False)
-        neurons = [n for n in graph if n.hotkey != graph.owner_hotkey]
-        said = await asyncio.gather(*(self._said(view, n.hotkey) for n in neurons))
-        miners = {}
-        for n, (words, at) in zip(neurons, said, strict=True):
-            if len(words) == 3 and words[0] in self.net.regions and (address := self.net.address(*words[1:])):
-                miners[n.hotkey] = Miner(n.hotkey, words[0], address, max(at, n.block_at_registration))
+        said = await asyncio.gather(*(self.said(view, n.hotkey) for n in graph))
+        miners, judges = {}, []
+        for n, (tag, words, at) in zip(graph, said, strict=True):
+            if len(words) != 3:
+                continue
+            if tag == TAG and n.hotkey != graph.owner_hotkey and words[0] in self.net.regions:
+                if address := self.net.address(*words[1:]):
+                    miners[n.hotkey] = Miner(n.hotkey, words[0], address, max(at, n.block_at_registration))
+            elif tag == JUDGE and n.validator_permit and (address := self.net.address(*words[:2])):
+                judges.append((n.total_stake.rao, address, words[2]))
+        nodes = sorted({m.address for m in miners.values()} | {address for _, address, _ in judges})
+        world = World(block, miners, {}, {}, graph, judges, nodes)
         count, head, at = await self.head(view, graph)
-        if count > len(self.reader.entries):
-            await self._read_log((count, head), at, miners)
-        files = self.reader.files(block)
+        try:
+            if count > len(self.reader.entries):
+                await self._follow((count, head), at, block, world.nodes)
+        except ConnectionError:
+            if not self.rescue:
+                raise
         # A pairing is drawn one block after both sides exist. Until then it does not take part.
-        files = {i: f for i, f in files.items() if f.born + 1 <= block}
-        miners = {h: m for h, m in miners.items() if m.joined + 1 <= block}
-        needed = {drawn_at(f, m) for f in files.values() for m in miners.values()}
-        hashes = dict(zip(needed, await asyncio.gather(*(self._hash(b) for b in needed)), strict=True))
-        return World(block, miners, files, hashes, graph)
-
-    async def everyone(self, world):
-        """Addresses of all miners and validators, for a message that must reach whoever is left."""
-        view = await self.client.at(world.block)
-        said = await asyncio.gather(*(self._said(view, n.hotkey, JUDGE) for n in world.graph if n.validator_permit))
-        judges = [self.net.address(*words[:2]) for words, _ in said if len(words) == 3]
-        return [m.address for m in world.miners.values()] + [a for a in judges if a]
+        world.files = {i: f for i, f in self.reader.files(block).items() if f.born + 1 <= block}
+        world.miners = {h: m for h, m in miners.items() if m.joined + 1 <= block}
+        if self.rescue:
+            more = await self._salvage(world.nodes)
+            world.unconfirmed = frozenset(more.keys() - world.files.keys())
+            world.files = more | world.files
+        needed = {drawn_at(f, m) for f in world.files.values() for m in world.miners.values()}
+        needed = {b for b in needed if b <= block}
+        world.hashes = dict(zip(needed, await asyncio.gather(*map(self._hash, needed)), strict=True))
+        return world
 
     async def reports(self, world):
         """[(stake, round, {(file, hotkey) refused})]: every validator's last report that matches its digest on chain."""
-        view = await self.client.at(world.block)
-
-        async def one(n):
-            words, _ = await self._said(view, n.hotkey, JUDGE)
-            if len(words) != 3 or not (address := self.net.address(*words[:2])):
-                return None
+        async def one(stake, address, digest):
             paper = await node.paper(address, node.REPORT)
-            if not paper or sha256(paper).hexdigest() != words[2]:
+            if not paper or sha256(paper).hexdigest() != digest:
                 return None
             try:
                 report = json.loads(paper)
-                return n.total_stake.rao, int(report["round"]), {
+                return stake, int(report["round"]), {
                     (str(r["file"]), str(hotkey)) for r in report["receipts"] for hotkey, _ in r["refused"]}
-            except (KeyError, TypeError, ValueError):
-                return None  # a broken validator is ignored, not obeyed
-        judges = [n for n in world.graph if n.validator_permit]
-        return [r for r in await asyncio.gather(*map(one, judges)) if r]
+            except Exception:  # noqa: BLE001  a broken validator is ignored, not obeyed
+                return None
+        return [r for r in await asyncio.gather(*(one(*j) for j in world.judges)) if r]
 
     async def set_weights(self, wallet, graph, pay):
         """What nobody earned goes to the owner's UID, whose miner emission the chain burns."""

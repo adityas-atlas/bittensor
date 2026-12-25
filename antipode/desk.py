@@ -19,57 +19,66 @@ class Desk:
         self.path, self.customers = Path(folder) / "log.json", Path(customers)
         self.path.parent.mkdir(parents=True, exist_ok=True)
         self.entries = json.loads(self.path.read_text()) if self.path.exists() else []
-        self.waiting, self.block, self.lock = [], 0, threading.Lock()
+        self.book = log.Book(self.entries)
+        # `draft` is the book plus what waits for the next commitment.
+        self.waiting, self.draft, self.block, self.lock = [], self.book.copy(), 0, threading.Lock()
+
+    def _plan(self, owner):
+        return {"bytes": 0, "until": 0} | json.loads(self.customers.read_text()).get(owner, {})
 
     def _entry(self, ask, block):
-        entry = {"block": block, "ask": ask}
-        if ask["op"] == "store":
-            entry["until"] = json.loads(self.customers.read_text()).get(ask["owner"], {}).get("until", 0)
-        return entry
+        return {"block": block, "ask": ask} | ({"until": self._plan(ask["owner"])["until"]} if ask["op"] == "store" else {})
 
     def request(self, ask):
         """Raises BadLog, KeyError or TypeError for anything that must not enter the log."""
         if ask["op"] == "renew":
             raise log.BadLog("renewals come from the operator")
         with self.lock:
-            draft = self.entries + [self._entry(a, self.block) for a in [*self.waiting, ask]]
-            files = log.replay(draft)
+            block = max(self.block, self.draft.last)
+            entry = self._entry(ask, block)
+            log.shape(entry)
             if ask["op"] == "store":
-                bought = json.loads(self.customers.read_text()).get(ask["owner"], {"bytes": 0})["bytes"]
-                used = sum(f.size for f in files.values() if f.owner == ask["owner"] and f.alive(self.block))
-                sane = type(ask["size"]) is int and type(ask["hold"]) is int and ask["size"] > 0 <= ask["hold"]
-                if not sane or used > bought:
+                used = sum(f.size for f in self.draft.files.values() if f.owner == ask["owner"] and f.alive(block))
+                if used + ask["size"] > self._plan(ask["owner"])["bytes"]:
                     raise log.BadLog("not within a paid plan")
+            self.draft.add(entry)
             self.waiting.append(ask)
 
     def _renewals(self, block):
         """A customer who paid for longer gets every living file extended."""
-        customers = json.loads(self.customers.read_text())
         return [{"block": block, "ask": {"op": "renew", "id": f.id}, "until": until}
-                for f in log.replay(self.entries).values()
-                if f.alive(block) and (until := customers.get(f.owner, {}).get("until", 0)) > f.until]
+                for f in self.book.files.values()
+                if f.alive(block) and (until := self._plan(f.owner)["until"]) > f.until]
 
     async def publish(self, chain, wallet):
         """Move waiting requests into the log and commit the new head. Safe to repeat after a crash."""
         view = await chain.client.at(await chain.client.block())
         graph = await view.subnets.metagraph(chain.net.netuid, commitments=False)
         count, _, seen = await chain.head(view, graph)
+        if count > len(self.entries):
+            raise RuntimeError(f"{self.path} is older than the chain. Copy the first part of any miner's log.json over it")
         block = await chain.wait(seen + 1)
         with self.lock:
             self.block = block
-            entries = self.entries + self._renewals(block)
+            if self.entries[count:] and self.entries[count]["block"] + log.SLACK // 2 < block:
+                # Written but never committed, long ago. Readers would treat such old dates as late news.
+                self.waiting = [e["ask"] for e in self.entries[count:] if e["ask"]["op"] != "renew"] + self.waiting
+                self.entries = self.entries[:count]
+                self.book = log.Book(self.entries)
+            fresh = self._renewals(block)
+            for entry in fresh:
+                self.book.add(entry)
             for ask in self.waiting:
                 try:  # what was right on arrival may be too late now, and one bad entry would stop every reader
-                    log.replay([*entries, self._entry(ask, block)])
-                    entries = [*entries, self._entry(ask, block)]
+                    self.book.add(entry := self._entry(ask, block))
+                    fresh.append(entry)
                 except log.BadLog as e:
                     print(f"dropped a request that came too late: {e}")
-            self.waiting = []
-            if count == len(entries):
+            self.waiting, self.draft, self.entries = [], self.book.copy(), self.entries + fresh
+            if count == len(self.entries):
                 return
-            log.write(self.path, entries)
-            self.entries = entries
-        await chain.commit(wallet, f"{TAG} {len(entries)} {log.head(entries)}")
+            log.write(self.path, self.entries)
+        await chain.commit(wallet, f"{TAG} {len(self.entries)} {log.head(self.entries)}")
 
 
 def serve(desk, host, port):

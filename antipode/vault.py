@@ -14,8 +14,6 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 from cryptography.hazmat.primitives.hashes import SHA256
 from cryptography.hazmat.primitives.kdf.hkdf import HKDF
 
-from .proof import PIECE
-
 START, TAG, HEAD, SEGMENT = 32, 16, 8, 1 << 20  # SEGMENT counts sealed bytes
 
 
@@ -32,10 +30,10 @@ def seal(data, lock):
     once, room = X25519PrivateKey.generate(), SEGMENT - TAG
     start = once.public_key().public_bytes_raw()
     body = len(data).to_bytes(HEAD, "big") + data
-    segments = 1
-    while (total := -(-(START + len(body) + segments * TAG) // PIECE) * PIECE) - START > segments * SEGMENT:
+    segments = 1  # sealed size is a whole number of MiB: hides the exact size, and leaves no tiny files
+    while (total := -(-(START + len(body) + segments * TAG) // SEGMENT) * SEGMENT) - START > segments * SEGMENT:
         segments += 1
-    body += bytes(total - START - segments * TAG - len(body))  # fill the last piece
+    body += bytes(total - START - segments * TAG - len(body))  # fill the last MiB
     cipher = _cipher(once.exchange(X25519PublicKey.from_public_bytes(lock)), start, lock)
     return start + b"".join(cipher.encrypt(_nonce(i, i == segments - 1), body[i * room:(i + 1) * room], None)
                            for i in range(segments))

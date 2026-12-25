@@ -50,15 +50,16 @@ def guard_key(kit):
     return log.key_from(bytes.fromhex(kit["secret"]), b"guard")
 
 
-async def ask(chain, key, body):
-    """Send a signed request and wait until the log on chain contains it."""
+async def ask(chain, key, body, wait=300):
+    """Send a signed request and wait until the log on chain contains it. "at" makes it distinct from older ones."""
     request = log.signed(key, body)
     await asyncio.to_thread(get, f"{chain.net.operator}/ask", request)
-    while True:
+    for _ in range(wait):
         world = await chain.look()
         if any(e["ask"] == request for e in chain.reader.entries):
             return world
         await asyncio.sleep(1)
+    raise SystemExit("the operator accepted the request but did not publish it. Nothing has changed")
 
 
 async def store(chain, kit, name, data, wait=300):
@@ -71,16 +72,27 @@ async def store(chain, kit, name, data, wait=300):
             "hold": kit["hold"]}
     await ask(chain, key, {"op": "store", **body})
     file_id = log.digest(body)
+    pass_ = bytes.fromhex(log.signed(key, {"op": "upload", "id": file_id})["sig"])
 
     async def place(region):
         for _ in range(wait // 2):
             world = await chain.look()
             if file := world.files.get(file_id):
                 for miner in ranking(file, region, world.miners.values(), world.hashes)[:3]:
-                    if await node.send(miner.address, node.STORE, bytes.fromhex(file_id), sealed):
+                    # Another region may have been faster and passed it on already.
+                    if await node.gives(miner.address, bytes.fromhex(file_id), len(sealed), root) or await node.send(
+                            miner.address, node.STORE, bytes.fromhex(file_id), sealed, pass_):
                         return region
             await asyncio.sleep(2)
-    took = [r for r in await asyncio.gather(*(place(r) for r in chain.net.regions)) if r]
+    # One copy is enough for the other regions to start from. A bad miner in one of them must not hold us up.
+    places = [asyncio.create_task(place(r)) for r in chain.net.regions]
+    for first in asyncio.as_completed(places):
+        if await first:
+            await asyncio.wait(places, timeout=10)
+            break
+    took = [t.result() for t in places if t.done() and t.result()]
+    for t in places:
+        t.cancel()
     if not took:
         raise SystemExit("no miner accepted the file, so it is NOT backed up")
     return file_id, took
@@ -91,11 +103,11 @@ async def veto(chain, world, kit, file_id):
     request = log.signed(guard_key(kit), {"op": "veto", "id": file_id, "at": world.block})
     try:
         await asyncio.to_thread(get, f"{chain.net.operator}/ask", request)
-    except OSError as e:
-        print(f"the operator did not take the veto ({e}), the nodes will")
+    except Exception as e:  # noqa: BLE001  a hacked operator may answer anything
+        print(f"the operator did not take the veto ({e}). The nodes will. Send it again when the operator is back")
     raw = log.canonical(request)
     sent = await asyncio.gather(*(node.send(a, node.VETO, bytes.fromhex(file_id), raw)
-                                  for a in await chain.everyone(world)))
+                                  for a in world.nodes))
     return sum(sent)
 
 
@@ -106,18 +118,10 @@ def mine(world, kit):
 
 
 async def restore(world, kit, file_id):
-    """(name, data). Asks every miner if it must. Needs no operator, no validator and no live credential."""
+    """(name, data). Asks every node there is. Needs no operator, no validator and no live credential."""
     file = world.files[file_id]
-    ranked = [ranking(file, region, world.miners.values(), world.hashes)
-              for region in {m.region for m in world.miners.values()}]
-    addresses = [m.address for tier in _by_rank(ranked) for m in tier]
-    sealed = await node.fetch(addresses, bytes.fromhex(file.id), file.size, bytes.fromhex(file.root))
+    sealed = await node.fetch(world.nodes, bytes.fromhex(file.id), file.size, bytes.fromhex(file.root))
     if sealed is None:
         raise SystemExit("no complete copy could be assembled")
     body = await asyncio.to_thread(vault.unseal, sealed, _unlocker(bytes.fromhex(kit["secret"])))
     return body[1:1 + body[0]].decode(errors="replace"), body[1 + body[0]:]
-
-
-def _by_rank(ranked):
-    for i in range(max(map(len, ranked), default=0)):
-        yield [order[i] for order in ranked if i < len(order)]

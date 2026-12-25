@@ -2,6 +2,7 @@
 import asyncio
 import json
 import sys
+from functools import partial
 from pathlib import Path
 
 import earth
@@ -25,6 +26,11 @@ class Forgetful(node.Store):
             with open(self._path(file_id), "r+b") as f:
                 f.write(bytes(third))
         return kept
+
+
+def subnet_hotkey(name):
+    import subnet
+    return subnet.wallet(name).hotkey
 
 
 async def gates(world):
@@ -74,7 +80,7 @@ async def main(role, name):
     if role == "miner":
         from antipode import miner
         kind = {"hostage": Hostage, "forgetful": Forgetful}.get(name, node.Store)
-        miner.start_node(folder, "127.0.0.1", me["inner"], kind)
+        miner.start_node(folder, "127.0.0.1", me["inner"], kind, partial(subnet_hotkey, name))
         forward = asyncio.create_task(relay(world, me)) if "relay" in me else None
 
         async def use(chain):

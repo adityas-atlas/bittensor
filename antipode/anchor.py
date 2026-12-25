@@ -5,37 +5,47 @@ import json
 import secrets
 import time
 
+from bittensor.keyfiles import Keypair
+
 from . import proof
-from .node import ASK, CHUNK, GONE, Link, chunk
+from .node import ASK, CHUNK, GONE, HELLO, Link, chunk, greeting
 
 ASKS = 40
+DEADLINE = 10  # seconds for one file. A miner that stalls must not hold up the others
 LINE = 1 << 22
 
 
-async def measure(address, file_id, size, root, asks=ASKS):
-    """Times random pieces, then restores one random chunk as a customer would.
+async def measure(address, hotkey, file_id, size, root, asks=ASKS):
+    """Times random pieces, then restores one random chunk as a customer would. Stops at the first wrong piece.
 
-    {"start": unix time of the first ask, "ms": [per piece, None if wrong or missing], "restore": ms or None}
+    {"start": unix time of the first ask, "ms": [per piece, None if wrong or missing], "restore": ms or None,
+     "stuck": it hung up or used up all its time}
     """
-    pieces, result = size // proof.PIECE, {"start": time.time(), "ms": [], "restore": None}
+    pieces, result = size // proof.PIECE, {"start": time.time(), "ms": [], "restore": None, "stuck": False}
 
     def since(start):
         return round((time.perf_counter_ns() - start) / 1e6, 3)
     try:
-        async with Link(address, timeout=5) as link:
+        async with asyncio.timeout(DEADLINE), Link(address, timeout=2) as link:
+            nonce = secrets.token_bytes(32)
+            if not Keypair(ss58_address=hotkey).verify(greeting(nonce), await link.call(HELLO, nonce, 0)):
+                raise ConnectionError("someone else's node")
             for _ in range(asks):
                 index = secrets.randbelow(pieces)  # chosen here and now, so nobody can fetch it in advance
                 start = time.perf_counter_ns()
                 body = await link.call(ASK, file_id, index)
                 spent = since(start)
                 piece, path = proof.split(body, proof.PIECE)
-                right = len(piece) == proof.PIECE and proof.climb(proof.leaf(piece), index, pieces, path) == root
-                result["ms"].append(spent if right else None)
-            start = time.perf_counter_ns()
-            if await chunk(link, file_id, size, root, secrets.randbelow(-(-size // CHUNK))):
-                result["restore"] = since(start)
-    except GONE:
-        pass
+                if len(piece) != proof.PIECE or proof.climb(proof.leaf(piece), index, pieces, path) != root:
+                    break
+                result["ms"].append(spent)
+            else:
+                start = time.perf_counter_ns()
+                link.timeout = DEADLINE
+                if await chunk(link, file_id, size, root, secrets.randbelow(-(-size // CHUNK))):
+                    result["restore"] = since(start)
+    except (*GONE, ValueError):
+        result["stuck"] = True
     result["ms"] += [None] * (asks - len(result["ms"]))
     return result
 
@@ -48,9 +58,9 @@ async def serve(secret, host, port, together=16):
     """Measures for whoever knows the secret. Replies are bound to the request, so they cannot be replayed."""
     gate = asyncio.Semaphore(together)  # more at once would slow the clock and punish honest miners
 
-    async def one(host, port, file_id, size, root, asks):
+    async def one(host, port, hotkey, file_id, size, root, asks):
         async with gate:
-            return await measure((host, port), bytes.fromhex(file_id), size, bytes.fromhex(root), asks)
+            return await measure((host, port), hotkey, bytes.fromhex(file_id), size, bytes.fromhex(root), asks)
 
     async def handle(reader, writer):
         try:
@@ -67,7 +77,7 @@ async def serve(secret, host, port, together=16):
 
 
 async def remote(address, secret, targets):
-    """Ask an anchor to time `targets`: [host, port, file id, size, root, asks], ids and roots in hex."""
+    """Ask an anchor to time `targets`: [host, port, hotkey, file id, size, root, asks], ids and roots in hex."""
     request = json.dumps({"nonce": secrets.token_hex(16), "targets": targets}).encode()
     reader, writer = await asyncio.open_connection(*address, limit=LINE)
     try:

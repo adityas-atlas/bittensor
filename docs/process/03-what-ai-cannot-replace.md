@@ -72,6 +72,14 @@ Each of these was a design fault, found by running it, and fixed at the source:
 - Benching a failed miner left files unpaid every fourth round. The next in line is now tested in the same round.
 - **The veto went through the operator.** When the operator died, so did the veto. It now goes straight to every node.
 
+Then a hostile review of the code reproduced twelve faults, five of them critical. Every one is fixed, and the fixes are covered by tests. The worst three:
+
+- **Three ordinary restarts could erase a file everywhere.** No attacker needed. A miner now drops a file only after someone ahead of it has given it back.
+- **A hacked operator could date a deletion a month back** and skip the hold.
+- **One malformed file stopped every validator.**
+
+The first demo passed with all twelve faults inside. A demo shows that the story works, not that the product does.
+
 ## 7. What would prove this wrong
 
 - Ten software companies with agents in production are asked for a $49 prepayment and fewer than two pay.

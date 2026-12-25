@@ -2,47 +2,62 @@
 import asyncio
 import json
 import multiprocessing
+import resource
 import signal
 import traceback
 from pathlib import Path
 
-from . import log, node
+from . import anchor, log, node
 from .chain import TAG
-from .rules import KEEP, ranking
+from .rules import KEEP, ranking, verdict
 
 
-def _serving(folder, host, port, kind):
+def _serving(folder, host, port, kind, hotkey):
     signal.signal(signal.SIGINT, signal.SIG_IGN)
+    limit = resource.getrlimit(resource.RLIMIT_NOFILE)[1]
+    resource.setrlimit(resource.RLIMIT_NOFILE, (limit, limit))
     store, wanted = kind(folder), Path(folder) / "wanted.json"
 
     def want(file_id):
         entry = json.loads(wanted.read_text()).get(file_id.hex()) if wanted.exists() else None
-        return entry and (entry[0], bytes.fromhex(entry[1]))
+        return entry and (entry[0], bytes.fromhex(entry[1]), entry[2])
 
     def veto(file_id, raw):
-        guards = store.folder / "guards.json"
+        """Keep it if the file's guard signed it, and it is newer than what we have."""
+        path = store.folder / f"veto-{file_id.hex()}.json"
         try:
             request = json.loads(raw)
-            if request["op"] != "veto" or request["id"] != file_id.hex():
+            if request["op"] != "veto" or request["id"] != file_id.hex() or type(request["at"]) is not int:
                 return False
-            log.check(request, json.loads(guards.read_text())[file_id.hex()])
-        except (OSError, ValueError, KeyError, TypeError, log.BadLog):
+            log.check(request, json.loads((store.folder / "guards.json").read_text())[file_id.hex()])
+            if not path.exists() or json.loads(path.read_text())["at"] < request["at"]:
+                log.write(path, request)
+            return True
+        except (OSError, ValueError, KeyError, TypeError, RecursionError, log.BadLog):
             return False
-        log.write(store.folder / f"veto-{file_id.hex()}.json", request)
-        return True
 
     async def forever():
-        async with await node.serve(store, want, host, port, veto) as server:
+        async with await node.serve(store, want, host, port, veto, hotkey and hotkey()) as server:
             await server.serve_forever()
     asyncio.run(forever())
 
 
-def start_node(folder, host, port, kind=node.Store):
-    """A process of its own: decoding chain data would otherwise make answers late."""
-    process = multiprocessing.get_context("spawn").Process(target=_serving, args=(str(folder), host, port, kind),
+def start_node(folder, host, port, kind=node.Store, hotkey=None):
+    """A process of its own: decoding chain data would otherwise make answers late. `hotkey` returns the keypair,
+    which cannot travel between processes itself."""
+    process = multiprocessing.get_context("spawn").Process(target=_serving, args=(str(folder), host, port, kind, hotkey),
                                                           daemon=True)
     process.start()
     return process
+
+
+async def spread(world, folder, told):
+    """Pass on every direct veto once, so that one node is enough to reach them all."""
+    for path in Path(folder).glob("veto-*.json"):
+        if (raw := path.read_bytes()) not in told:
+            told.add(raw)
+            file_id = bytes.fromhex(json.loads(raw)["id"])
+            await asyncio.gather(*(node.send(a, node.VETO, file_id, raw) for a in world.nodes))
 
 
 RETRY = 12  # seconds
@@ -54,27 +69,39 @@ class Keeper:
         self.store, self.report = node.Store(folder), lambda *_: None
         self.round, self.failing, self.until = 0, {}, {}
 
-    def hear(self, reports):
-        """Count, per file and miner, for how many rounds in a row most of the stake refused it."""
-        newest = max((number for _, number, _ in reports), default=0)
-        if newest <= self.round:
-            return
-        self.round, against, total = newest, {}, 0
-        for stake, number, refused in reports:
-            if number == newest:
-                total += stake
-                for pair in refused:
-                    against[pair] = against.get(pair, 0) + stake
-        self.failing = {k: self.failing.get(k, 0) + 1 for k, stake in against.items() if 2 * stake > total}
+    def hear(self, reports, now):
+        """Count, per file and miner, for how many rounds in a row most of the active stake refused it. The round
+        comes from the chain: a report from the future, or an early one, must not outvote the others."""
+        self.round = now
+        reports = [r for r in reports if now - 1 <= r[1] <= now]
+        total, against = sum(stake for stake, *_ in reports), {}
+        for stake, _, refused in reports:
+            for pair in refused:
+                against[pair] = against.get(pair, 0) + stake
+        for pair, stake in against.items():
+            last, times = self.failing.get(pair, (0, 0))
+            if 2 * stake > total and last != now:
+                self.failing[pair] = now, times + 1 if last == now - 1 else 1
+        self.failing = {p: (last, times) for p, (last, times) in self.failing.items() if last >= now - 1}
 
     def is_mine(self, file, world, region):
         """First in line, or everyone above keeps failing. The second waits one round, the third two and so on,
         so that one stand-in steps forward and not all of them."""
         order = [m.hotkey for m in ranking(file, region, world.miners.values(), world.hashes)]
         above = order[:order.index(self.hotkey)]
-        if all(self.failing.get((file.id, h), 0) >= len(above) for h in above):
+        if all(self.failing.get((file.id, h), (0, 0))[1] >= len(above) for h in above):
             self.until[file.id] = self.round + KEEP
         return not above or self.until.get(file.id, 0) > self.round
+
+    async def _others_have(self, file, world, region):
+        """Does a better ranked miner really give this file back? Only then may we let go of it."""
+        for m in ranking(file, region, world.miners.values(), world.hashes):
+            if m.hotkey == self.hotkey:
+                return False
+            seen = await anchor.measure(m.address, m.hotkey, bytes.fromhex(file.id), file.size, bytes.fromhex(file.root))
+            if verdict(seen, self.net.regions[region]["limit_ms"] * 2) is None:  # we are not where the anchor is
+                return True
+        return False
 
     async def look(self, world):
         """One pass: decide, publish what uploads we accept, fetch what is missing, drop what is not ours."""
@@ -82,7 +109,7 @@ class Keeper:
         if not me:
             return
         mine = [f for f in world.files.values() if self.is_mine(f, world, me.region)]
-        log.write(self.folder / "wanted.json", {f.id: [f.size, f.root] for f in mine})
+        log.write(self.folder / "wanted.json", {f.id: [f.size, f.root, f.owner] for f in mine})
         have = {i.hex() for i in self.store.ids()}
         for file in (f for f in mine if f.id not in have):
             others = [m.address for region in self.net.regions
@@ -92,16 +119,22 @@ class Keeper:
             if data and await asyncio.to_thread(self.store.put, file_id, data, root):
                 self.report("copied", file.id)
         for file_id in have - {f.id for f in mine}:
-            self.store.drop(bytes.fromhex(file_id))
-            self.report("dropped", file_id)
+            file = world.files.get(file_id)
+            if not file or await self._others_have(file, world, me.region):
+                self.store.drop(bytes.fromhex(file_id))
+                self.report("dropped", file_id)
 
 
 async def run(chain, wallet, keeper, region, address, every):
-    await chain.commit(wallet, f"{TAG} {region} {address[0]} {address[1]}")
+    text, told = f"{TAG} {region} {address[0]} {address[1]}", set()
+    tag, words, _ = await chain.said(await chain.client.at(await chain.client.block()), wallet.hotkey.ss58_address)
+    if " ".join([tag, *words]) != text:  # saying it again would make us a newcomer, behind everyone else
+        await chain.commit(wallet, text)
     while True:
         try:
             world = await chain.look()
-            keeper.hear(await chain.reports(world))
+            await spread(world, keeper.folder, told)
+            keeper.hear(await chain.reports(world), world.block // chain.net.blocks)
             await keeper.look(world)
             await chain.wait(await chain.client.block() + every)
         except Exception:  # noqa: BLE001  the node next door keeps serving, so report it and try again

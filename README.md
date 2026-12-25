@@ -15,7 +15,7 @@ A better AI model changes nothing here. It cannot put a copy on another continen
 
 1. An anchor, a cheap server at a place you know, asks for a random 1 KB piece of the encrypted file and times the answer.
 2. Light covers 149.9 km there and back per millisecond. An answer in 7 ms means the piece was within 1,050 km.
-3. Forty random pieces in time mean that at least 89% of the file was that near (99% confidence). Rounds add up.
+3. Forty random pieces in time mean that at least 84% of the file was that near (99% confidence).
 4. Two anchors, two circles that do not touch: **two separate copies exist.** A relay does not help a cheat. To answer in time it must hold the data, and then the copy is really there.
 
 The data itself is measured, not a key or a location claim. That is why the $5 relay that fools "proof of location" does not fool this.

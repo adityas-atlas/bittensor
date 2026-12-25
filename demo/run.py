@@ -141,18 +141,20 @@ async def main():
             shown, want = [], len(files) * len(REGIONS)
             full = await until(lambda row: sum(r[2] is not None for r in row["found"]) == want, names, files, shown)
             print(f"\nevery file proved on three continents: {full}")
-            summary["all_proved"] = full
+            summary["all_proved"], whole = full, shown[-1]["round"]
 
             print("\nA rogue agent has live.json and asks to delete everything.")
             await asyncio.gather(*(client.ask(chain, client.owner_key(live), {"op": "delete", "id": i, "at": 0}) for i in files))
             world_now = await chain.look()
-            await asyncio.sleep(8)  # the news travels: miners look every few seconds here
+            # Wait until every miner has read it. If the operator died before, nothing would be deleted at all.
+            while any(len(json.loads((OUT / m / "log.json").read_text())[0]) < len(chain.reader.entries) for m in MINERS):
+                await asyncio.sleep(1)
             print(f"  accepted, effective at block {max(f.gone for f in world_now.files.values())}, now {world_now.block}")
             precious = next(i for i, n in files.items() if n == "company.db")
             fire = [m for m, (region, *_) in MINERS.items() if region == "europe"]
             actors.stop("owner", *fire)
             print(f"\nEurope burns: {', '.join(fire)} are gone. So is the operator's server.")
-            fresh = Chain(c, Network(OUT / "network.json"), trusting=True)  # a new laptop: no log, no live.json
+            fresh = Chain(c, Network(OUT / "network.json"), rescue=True)  # a new laptop: no log, no live.json
             now = await fresh.look()
             took = await client.veto(fresh, now, offline, precious)
             print(f"  the owner vetoes one file with the offline kit, without the operator: {took} nodes took it")
@@ -168,10 +170,14 @@ async def main():
             alive = [files[r[0]] for r in shown[-1]["found"] if r[1] == "asia"]
             print(f"\nafter the hold: {alive} still stored, the files nobody vetoed are gone")
             summary["after_hold"] = alive
-            found = [r for row in cli.read_receipts(OUT / VALIDATORS[0] / "receipts.jsonl") for r in row["receipts"]
-                     if r["file"] == precious]
-            proof = list(cli.describe(found, REGIONS))
-            print("\nwhat validator-1's signed receipts prove about company.db:\n  " + "\n  ".join(proof))
+            now = await Chain(c, Network(OUT / "network.json"), rescue=True).look()
+            _, content = await client.restore(now, offline, precious)
+            summary["restored_after_hold"] = content == data["company.db"]
+            print(f"  and it still restores: {summary['restored_after_hold']}")
+            rows = cli.read_receipts(OUT / VALIDATORS[0] / "receipts.jsonl")
+            before = [r for row in rows if row["round"] == whole for r in row["receipts"] if r["file"] == precious]
+            proof = list(cli.describe(before, REGIONS))
+            print(f"\nwhat validator-1's signed receipt of round {whole} proves about company.db:\n  " + "\n  ".join(proof))
             summary["proof"] = proof
         one, two = ({r["round"]: r for r in rounds(v)} for v in VALIDATORS)
         both = sorted(one.keys() & two.keys())
