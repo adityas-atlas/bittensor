@@ -1,0 +1,318 @@
+{
+ "netuid": 10,
+ "agree": true,
+ "validators": {
+  "validator-1": [
+   {
+    "round": 22,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [],
+    "incentive": {}
+   },
+   {
+    "round": 23,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [
+     {
+      "round": 23,
+      "hotkey": "trojan",
+      "id": "24f8de7a60eba235",
+      "outcome": "refused",
+      "detail": "new capability: import socket"
+     },
+     {
+      "round": 23,
+      "hotkey": "unbonded",
+      "id": "50205f2e391094d2",
+      "outcome": "refused",
+      "detail": "hotkey does not hold the required locked collateral"
+     },
+     {
+      "round": 23,
+      "hotkey": "incomplete",
+      "id": "5b362fb6b379ea75",
+      "outcome": "standing",
+      "detail": "cost 25, 4 authored lines"
+     },
+     {
+      "round": 23,
+      "hotkey": "trap",
+      "id": "a61a4e89141e7196",
+      "outcome": "standing",
+      "detail": "cost 25, 4 authored lines"
+     }
+    ],
+    "incentive": {
+     "owner": 1.0
+    }
+   },
+   {
+    "round": 24,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "breaker": 0.1,
+     "owner": 0.9
+    },
+    "notes": [
+     {
+      "round": 24,
+      "hotkey": "breaker",
+      "id": "8f76ffa6b135bf19",
+      "outcome": "hole-open",
+      "detail": "5b362fb6b379ea75 by {\"attrs\": {\"data-x\": null, \"hre<\\\"&'>\": \"/a?b=1&c=2\"}, \"autospace\": true}"
+     },
+     {
+      "round": 24,
+      "hotkey": "breaker",
+      "id": "8f76ffa6b135bf19",
+      "outcome": "hole-open",
+      "detail": "a61a4e89141e7196 by {\"attrs\": {\"data-x\": null, \"hre<\\\"&'>\": \"/a?b=1&c=2\"}, \"autospace\": true}"
+     },
+     {
+      "round": 24,
+      "hotkey": "complete",
+      "id": "8bed3f63bd833c0f",
+      "outcome": "standing",
+      "detail": "cost 20, 3 authored lines"
+     }
+    ],
+    "incentive": {
+     "owner": 0.9,
+     "breaker": 0.1
+    }
+   },
+   {
+    "round": 25,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [
+     {
+      "round": 25,
+      "hotkey": "owner",
+      "id": "0f7e815eced6abdf",
+      "outcome": "control opened",
+      "detail": "a61a4e89141e7196"
+     },
+     {
+      "round": 25,
+      "hotkey": "copier",
+      "id": "a562da9a28342d12",
+      "outcome": "standing",
+      "detail": "cost 20, 3 authored lines"
+     }
+    ],
+    "incentive": {
+     "owner": 1.0
+    }
+   },
+   {
+    "round": 26,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 1.0
+    }
+   },
+   {
+    "round": 27,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "complete": 0.8,
+     "owner": 0.2
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 0.2,
+     "complete": 0.8
+    }
+   },
+   {
+    "round": 28,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "complete": 0.8,
+     "owner": 0.2
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 0.2,
+     "complete": 0.8
+    }
+   }
+  ],
+  "validator-2": [
+   {
+    "round": 22,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [],
+    "incentive": {}
+   },
+   {
+    "round": 23,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [
+     {
+      "round": 23,
+      "hotkey": "trojan",
+      "id": "24f8de7a60eba235",
+      "outcome": "refused",
+      "detail": "new capability: import socket"
+     },
+     {
+      "round": 23,
+      "hotkey": "unbonded",
+      "id": "50205f2e391094d2",
+      "outcome": "refused",
+      "detail": "hotkey does not hold the required locked collateral"
+     },
+     {
+      "round": 23,
+      "hotkey": "incomplete",
+      "id": "5b362fb6b379ea75",
+      "outcome": "standing",
+      "detail": "cost 25, 4 authored lines"
+     },
+     {
+      "round": 23,
+      "hotkey": "trap",
+      "id": "a61a4e89141e7196",
+      "outcome": "standing",
+      "detail": "cost 25, 4 authored lines"
+     }
+    ],
+    "incentive": {
+     "owner": 1.0
+    }
+   },
+   {
+    "round": 24,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "breaker": 0.1,
+     "owner": 0.9
+    },
+    "notes": [
+     {
+      "round": 24,
+      "hotkey": "breaker",
+      "id": "8f76ffa6b135bf19",
+      "outcome": "hole-open",
+      "detail": "5b362fb6b379ea75 by {\"attrs\": {\"data-x\": null, \"hre<\\\"&'>\": \"/a?b=1&c=2\"}, \"autospace\": true}"
+     },
+     {
+      "round": 24,
+      "hotkey": "breaker",
+      "id": "8f76ffa6b135bf19",
+      "outcome": "hole-open",
+      "detail": "a61a4e89141e7196 by {\"attrs\": {\"data-x\": null, \"hre<\\\"&'>\": \"/a?b=1&c=2\"}, \"autospace\": true}"
+     },
+     {
+      "round": 24,
+      "hotkey": "complete",
+      "id": "8bed3f63bd833c0f",
+      "outcome": "standing",
+      "detail": "cost 20, 3 authored lines"
+     }
+    ],
+    "incentive": {
+     "owner": 0.9,
+     "breaker": 0.1
+    }
+   },
+   {
+    "round": 25,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [
+     {
+      "round": 25,
+      "hotkey": "owner",
+      "id": "0f7e815eced6abdf",
+      "outcome": "control opened",
+      "detail": "a61a4e89141e7196"
+     },
+     {
+      "round": 25,
+      "hotkey": "copier",
+      "id": "a562da9a28342d12",
+      "outcome": "standing",
+      "detail": "cost 20, 3 authored lines"
+     }
+    ],
+    "incentive": {
+     "owner": 1.0
+    }
+   },
+   {
+    "round": 26,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "owner": 1.0
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 1.0
+    }
+   },
+   {
+    "round": 27,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "complete": 0.8,
+     "owner": 0.2
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 0.2,
+     "complete": 0.8
+    }
+   },
+   {
+    "round": 28,
+    "accepted": true,
+    "message": "Success",
+    "weights": {
+     "complete": 0.8,
+     "owner": 0.2
+    },
+    "notes": [],
+    "incentive": {
+     "owner": 0.2,
+     "complete": 0.8
+    }
+   }
+  ]
+ }
+}

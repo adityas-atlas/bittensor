@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graft: backports that strangers are paid to break</title>
+<style>
+:root{--bg:#f3f5f1;--ink:#17211c;--mute:#56635b;--line:#cfd6cf;--ok:#1d6b45;--hit:#b3261e;--ctl:#6a4a00;--pay:#1d6b45;--panel:#fff;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#111714;--ink:#e6ece7;--mute:#9aa89f;--line:#2e3a33;--ok:#7fd1a5;--hit:#ff9b90;--ctl:#e6c069;--pay:#2f8a5d;--panel:#18201c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif}
+main{max-width:1120px;margin:auto;padding:40px 24px 64px}
+h1{font-size:clamp(30px,5vw,52px);line-height:1.08;margin:0 0 14px;max-width:17ch;font-weight:600;text-wrap:balance}
+h2{font-size:23px;margin:52px 0 8px;font-weight:600}
+p{max-width:68ch;margin:0 0 12px}
+code,pre,.board,.gate,small,i{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+.scroll{overflow-x:auto;border:1px solid var(--line);background:var(--panel);margin-top:16px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+thead th{color:var(--mute);font-weight:400}
+tbody tr:last-child>*{border-bottom:0}
+.board td{min-width:104px;border-left:1px solid var(--line)}
+.board tbody th{min-width:230px;font-weight:600}
+.board th i{display:inline-block;width:68px;font-style:normal;font-weight:400;color:var(--mute);font-size:11px}
+.board small{display:block;font-weight:400;color:var(--mute);margin-left:68px}
+.board span{display:block}
+.board b{display:block;margin-top:4px;padding:1px 6px;color:var(--ink);background:linear-gradient(90deg,color-mix(in srgb,var(--pay) 38%,transparent) var(--w),transparent var(--w));border:1px solid var(--pay)}
+.burn b{border-style:dashed;background:none;color:var(--mute);border-color:var(--line)}
+.ok{color:var(--ok)}.no,.hit{color:var(--hit)}.ctl{color:var(--ctl)}
+.n{font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 20px;margin:16px 0;font-size:14px}
+dt{color:var(--mute)}dd{margin:0;font-family:ui-monospace,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:var(--panel);border:1px solid var(--line);padding:14px;overflow-x:auto;font-size:13px}
+@media(max-width:600px){dl{grid-template-columns:1fr;gap:2px}dd{margin-bottom:10px}}
+</style>
+</head>
+<body><main>
+<h1>Security backports that strangers are paid to break</h1>
+<p>You are pinned to an old release and the fix only exists in a newer one. Graft is a Bittensor subnet where miners compete to deliver the smallest patch for your version, and other miners earn by breaking it. The score is a rerun, never an opinion.</p>
+
+<h2>One run on a real Subtensor chain</h2>
+<p>Seven miners, two validators, subnet {{NETUID}} on a private development chain. Percentages are the weights the chain accepted. The validators {{AGREE}}.</p>
+<div class="scroll">{{BOARD}}</div>
+
+<h2>What the breaker found</h2>
+<p>Jinja2 3.1.3 fixed an attribute injection by refusing whitespace in attribute names. That fix was incomplete, and a second advisory followed months later (CVE-2024-34064). Given a backport of the first fix, the fuzzer found the gap within one round.</p>
+<dl><dt>Input</dt><dd>{{WITNESS}}</dd><dt>Patched build</dt><dd class="hit">{{SHOWN}}</dd><dt>Official later fix</dt><dd class="ok">{{FIXED}}</dd></dl>
+
+<h2>Why not just apply the upstream diff?</h2>
+<p>We tried, automatically, on {{SLOTS}} real advisories. In {{FAILED}} of them the result could not be built or was broken. Three of those slots bundle fixes from several releases, which handicaps a single diff. Without them it is {{FAILED_FAIR}} of {{SLOTS_FAIR}}.</p>
+<div class="scroll"><table class="gate"><thead><tr><th>Advisory slot</th><th>Hunks that apply</th><th>Free backport</th><th>Evidence</th></tr></thead><tbody>{{GATE}}</tbody></table></div>
+
+<h2>How much is "survived" worth?</h2>
+<p>We measured it. An AI agent that had not read the fuzzer wrote known-good and known-bad patches for every slot. The fuzzer broke <strong>{{BAD}}</strong> known-bad patches (95% interval {{RANGE}}) and falsely broke <strong>{{GOOD}}</strong> known-good ones. A random fuzzer misses about half. That is why Graft pays many different breakers, plants controls to keep measuring them, and never prints the word "secure".</p>
+
+<h2>Check it yourself</h2>
+<pre>graft replay docs/results/localnet-evidence.jsonl --network docs/results/localnet-network.json</pre>
+<p>This recomputes every verdict and payment above from the bytes that were on chain. Historical fixes are public, so this run proves the mechanism and not the skill of its miners.</p>
+</main></body></html>

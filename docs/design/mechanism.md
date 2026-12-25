@@ -7,7 +7,7 @@ One public advisory on one pinned release of a pure-Python package. It holds the
 
 ## Two jobs, open to any hotkey
 - **FIX:** submit new text for existing `.py` files. Validators compute the diff themselves, so no hostile diff is parsed.
-- **BREAK:** submit one JSON input against one standing patch.
+- **BREAK:** submit up to eight JSON inputs against one slot. They are tried on every standing patch.
 
 ## Verdicts are reruns
 Run one input on old, patched and fixed.
@@ -16,7 +16,7 @@ Run one input on old, patched and fixed.
 |---|---|---|
 | Hole still open | predicate fails on patched, holds on fixed | patch broken |
 | Collateral damage | old equals fixed, patched differs | patch broken |
-| Upstream hole | predicate fails on fixed | not paid, not published, flagged for responsible disclosure |
+| Upstream hole | predicate fails on fixed | not paid. The reference miner never submits one, but reveals are public, so the protocol cannot prevent disclosure |
 
 Every valid break joins that slot's gate permanently.
 
@@ -40,6 +40,6 @@ Without it, one party submits a flawed patch from key 1, breaks it from key 2 an
 
 ## What stays trusted
 - The author of each predicate. A weak predicate gives weak assurance.
-- The Python interpreter and the sandbox (bubblewrap, no network, resource limits, no keys on the host path).
+- The Python interpreter and the sandbox (bubblewrap, no network, resource limits, keys currently on the same host).
 - The operator's choice of controls. An operator could leak them, which would inflate sensitivity.
 - A patch can detect that it is being tested. New capabilities and introspection are refused by an AST check and authored lines are flagged for a human. This reduces the risk and does not remove it.
