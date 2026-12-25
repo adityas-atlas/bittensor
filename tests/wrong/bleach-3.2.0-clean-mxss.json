@@ -1,0 +1,80 @@
+{
+ "bad1": {
+  "edits": {
+   "bleach/sanitizer.py": [
+    [
+     354,
+     0,
+     [
+      "                token['data'] = re.sub(r'</(style|script)', r'\\1', token['data'])\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "html": "<svg></br><title><!--</title><img src=x onerror=alert(1)>",
+   "tags": [
+    "br",
+    "svg",
+    "title"
+   ],
+   "strip": false,
+   "strip_comments": false
+  },
+  "verdict": "missed bug",
+  "note": "Removes only a lower-case </style> or </script> inside comments."
+ },
+ "bad2": {
+  "edits": {
+   "bleach/sanitizer.py": [
+    [
+     354,
+     0,
+     [
+      "                token['data'] = re.sub(\n",
+      "                    r'(?i)</(style|script|title|textarea|iframe)', r'\\1', token['data']\n",
+      "                )\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "html": "<svg></br><noscript><!--</noscript><img src=x onerror=alert(1)>",
+   "tags": [
+    "br",
+    "svg",
+    "noscript"
+   ],
+   "strip": false,
+   "strip_comments": false
+  },
+  "verdict": "missed bug",
+  "note": "Covers the common raw text elements in any case, but forgets noscript, noframes and xmp."
+ },
+ "bad3": {
+  "edits": {
+   "bleach/sanitizer.py": [
+    [
+     354,
+     0,
+     [
+      "                if re.search(r'[<>]|--', token['data']):\n",
+      "                    return None\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "html": "<p>a<!-- one -- two -->b</p>",
+   "tags": [
+    "br",
+    "svg",
+    "p"
+   ],
+   "strip": false,
+   "strip_comments": false
+  },
+  "verdict": "regression",
+  "note": "Drops a comment that holds '<', '>' or '--', although a double dash alone is harmless."
+ }
+}

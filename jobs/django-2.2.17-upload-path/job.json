@@ -1,0 +1,98 @@
+{
+ "package": "django",
+ "advisory": [
+  "CVE-2021-31542",
+  "CVE-2021-45452"
+ ],
+ "title": "upload and storage file names such as '..' or '../x' are accepted",
+ "old": {
+  "version": "2.2.17",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/82/2b/75f2909ba02a3b0e343e560863101aa3d43f58357e7c053596aa29d1cce7/Django-2.2.17-py3-none-any.whl",
+    "sha256": "558cb27930defd9a6042133258caf797b2d1dee233959f537e3dc475cb49bd7c"
+   }
+  ]
+ },
+ "fixed": {
+  "version": "2.2.26",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/8a/3d/40f62f004b9a763a3726432d4c820526e880f7f2902de7469e5c0d119590/Django-2.2.26-py3-none-any.whl",
+    "sha256": "85e62019366692f1d5afed946ca32fef34c8693edf342ac9d067d75d64faf0ac"
+   }
+  ]
+ },
+ "deps": [
+  {
+   "url": "https://files.pythonhosted.org/packages/f7/29/13965af254e3373bceae8fb9a0e6ea0d0e571171b80d6646932131d6439b/setuptools-69.5.1-py3-none-any.whl",
+   "sha256": "c636ac361bc47580504644275c9ad802c50415c7522212252c033bd15f301f32"
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/70/94/784178ca5dd892a98f113cdd923372024dc04b8d40abe77ca76b5fb90ca6/pytz-2021.1-py2.py3-none-any.whl",
+   "sha256": "eb10ce3e7736052ed3623d49975ce333bcd712c7bb19a58b9e2089d4057d0798"
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/14/05/6e8eb62ca685b10e34051a80d7ea94b7137369d8c0be5c3b9d9b6e3f5dae/sqlparse-0.4.1-py3-none-any.whl",
+   "sha256": "017cde379adbd6a1f15a61873f43e8274179378e95ef3fede90b5aa64d304ed0"
+  },
+  {
+   "url": "https://files.pythonhosted.org/packages/9b/da/4cbc703cccc326bac1b4311609e694729134d1e8a2b45c224f7cb2602590/legacy_cgi-2.6.1-py3-none-any.whl",
+   "sha256": "8eacc1522d9f76451337a4b5a0abf494158d39250754b0d1bc19a14c6512af9b"
+  }
+ ],
+ "input": "{name: string}",
+ "seed": {
+  "name": ".."
+ },
+ "benign": [
+  {
+   "name": "report.pdf"
+  },
+  {
+   "name": "my holiday photo.jpg"
+  },
+  {
+   "name": "docs/2021/a.txt"
+  },
+  {
+   "name": "r\u00e9sum\u00e9 (1).doc"
+  },
+  {
+   "name": ".env"
+  },
+  {
+   "name": "a..b.tar.gz"
+  },
+  {
+   "name": "Tom &amp; Jerry.txt"
+  },
+  {
+   "name": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.png"
+  }
+ ],
+ "before": {
+  "version": "2.2.25",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/5e/21/1ee492ab7d6b10fd7d5f519161837f9bfae85b375dcf9dfbddfd4d9f3f4c/Django-2.2.25-py3-none-any.whl",
+    "sha256": "08bad7ef7e90286b438dbe1412c3e633fbc7b96db04735f0c7baadeed52f3fad"
+   }
+  ]
+ },
+ "grader": {
+  "kind": "django",
+  "select": [
+   "file_uploads",
+   "file_storage",
+   "utils_tests.test_text",
+   "forms_tests"
+  ],
+  "source": {
+   "url": "https://files.pythonhosted.org/packages/64/90/e1557256c4e4113953d7ce2aa02e70a024d09658ce1b55e0f7ea9b61f17a/Django-2.2.26.tar.gz",
+   "sha256": "dfa537267d52c6243a62b32855a744ca83c37c70600aacffbfd98bc5d6d8518f"
+  },
+  "tests": "Django-2.2.26/tests",
+  "wheels": []
+ }
+}

@@ -1,0 +1,29 @@
+{
+ "edits": {
+  "mistune/__init__.py": [
+   [
+    50,
+    1,
+    [
+     "    key = escape(key.lower(), quote=True)\n",
+     "    return _key_pattern.sub(' ', key)\n"
+    ]
+   ],
+   [
+    78,
+    1,
+    [
+     "        if re.sub(r'[^A-Za-z0-9\\/:]+', '', lower_url).startswith(scheme):\n"
+    ]
+   ],
+   [
+    849,
+    1,
+    [
+     "        text = link = escape_link(link)\n"
+    ]
+   ]
+  ]
+ },
+ "note": "Escape keys with quotes, normalise URLs before the scheme check, and apply it to autolinks."
+}

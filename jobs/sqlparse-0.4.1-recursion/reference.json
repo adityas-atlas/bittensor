@@ -1,0 +1,40 @@
+{
+ "edits": {
+  "sqlparse/sql.py": [
+   [
+    12,
+    0,
+    [
+     "from sqlparse.exceptions import SQLParseError\n"
+    ]
+   ],
+   [
+    211,
+    5,
+    [
+     "        try:\n",
+     "            for token in self.tokens:\n",
+     "                if token.is_group:\n",
+     "                    yield from token.flatten()\n",
+     "                else:\n",
+     "                    yield token\n",
+     "        except RecursionError as err:\n",
+     "            raise SQLParseError('Maximum recursion depth exceeded') from err\n"
+    ]
+   ]
+  ],
+  "sqlparse/engine/grouping.py": [
+   [
+    417,
+    1,
+    [
+     "        try:\n",
+     "            func(stmt)\n",
+     "        except RecursionError as err:\n",
+     "            raise sql.SQLParseError('Maximum recursion depth exceeded') from err\n"
+    ]
+   ]
+  ]
+ },
+ "note": "Turn RecursionError into SQLParseError inside flatten(), as upstream does, and around grouping, which can hit the limit first."
+}

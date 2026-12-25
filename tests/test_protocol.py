@@ -1,131 +1,108 @@
-"""Whole rounds, from on-chain bytes to weights, with attackers present."""
-import base64
 import json
-import zlib
+from pathlib import Path
 
 import pytest
-from test_judge import ANCHOR, FILTERS, FULL, SPACE, patched
+from hypothesis import given
+from hypothesis import strategies as st
 
-from graft.ledger import BOUNTY, FIX_POOL, HOLD, SlotTerm
-from graft.protocol import State, Submission, commitment, decode, encode, from_edits, seal, to_edits
-from graft.slot import Slot
+from falsepass import ledger, protocol
+from falsepass.chain import to_uids
+from falsepass.export import write_pack
+from falsepass.job import Job
+from falsepass.ledger import BUDGET, MAX_PROOFS, PAY_ROUNDS, Proof, Term, settle
+from falsepass.protocol import State, Submission, decode, encode, from_edits, to_edits
 
-ID = "jinja2-2.11.3-xmlattr"
-BYPASS = {"attrs": {"a/onmouseover": "alert(1)"}, "autospace": True}
-
-
-@pytest.fixture(scope="module")
-def slot():
-    return Slot(ID)
-
-
-def state(slot):
-    return State({ID: slot}, [SlotTerm(ID, 0, 5)], operator="operator")
+JOB = Job("jinja2-2.11.3-format-dunder")
+W = json.loads((Path(__file__).parent / "wrong" / f"{JOB.id}.json").read_text())
+CLAIMS = [{"j": JOB.id, "e": W[n]["edits"], "x": W[n]["witness"]} for n in ("bad1", "bad2")]
 
 
-def fix(slot, hotkey, number, files, bonded=True, secret="x", order=1):
-    return Submission(number, hotkey, order, tuple(encode(
-        {"k": "fix", "s": ID, "e": to_edits(slot, files), "z": seal(secret)})), bonded)
+def said(payload, hotkey, order=0, number=1):
+    return Submission(number, hotkey, order, tuple(encode(payload)))
 
 
-def hit(hotkey, number, *inputs, order=1):
-    return Submission(number, hotkey, order, tuple(encode({"k": "break", "s": ID, "x": list(inputs)})), False)
+def fresh():
+    return State({JOB.id: JOB}, [Term(JOB.id, 1, 3, 100_000)])
 
 
-def outcomes(st):
-    return [(n["hotkey"], n["outcome"]) for n in st.notes]
+def test_first_proof_is_paid_and_a_copy_is_not():
+    a, b = fresh(), fresh()
+    rounds = [(1, [said(CLAIMS[0], "copier", 5), said(CLAIMS[0], "finder", 4)]),
+              (2, [said(CLAIMS[0], "copier", 0, 2), said(CLAIMS[1], "second", 1, 2)]),
+              (4, [said(CLAIMS[1], "late", 0, 4)])]
+    for number, submissions in rounds:
+        a.play(number, submissions)
+        b.play(number, submissions[::-1])  # arrival order must not matter
+    assert a.notes == b.notes
+    assert [(n["hotkey"], n["outcome"]) for n in a.notes] == [
+        ("finder", "proven"), ("copier", "refused"), ("copier", "refused"), ("second", "proven"), ("late", "refused")]
+    assert a.weights(1) == {"finder": 100_000} and a.weights(2) == {"finder": 100_000, "second": 100_000}
+    assert a.weights(4) == {"second": 100_000} and a.weights(5) == {}
 
 
-def test_patch_round_trips_in_one_on_chain_chunk(slot):
-    files = patched(slot, FULL, "_attr_key_re")
-    parts = encode({"k": "fix", "s": ID, "e": to_edits(slot, files), "z": seal("x")})
-    assert len(parts) == 1
-    assert from_edits(slot, decode(parts)["e"]) == files
+def test_official_runs_are_capped(monkeypatch):
+    def reject(*_):
+        raise protocol.OfficialReject("no")
+    monkeypatch.setattr(protocol, "prove", reject)
+    state = fresh()
+    state.play(1, [said(CLAIMS[0], f"h{i}", i) for i in range(protocol.MAX_CLAIMS + 2)])
+    assert [n["detail"] for n in state.notes].count("no") == protocol.MAX_CLAIMS
 
 
-def test_history_replays_as_payments(slot):
-    """Incomplete official fix leads, a breaker takes it down, the complete fix earns the purse."""
-    st = state(slot)
-    st.play(0, [fix(slot, "early", 0, patched(slot, SPACE, "_space_re"))])
-    st.play(1, [hit("breaker", 1, BYPASS)])
-    assert st.weights(1) == {"breaker": BOUNTY}
-    st.play(2, [fix(slot, "early", 2, patched(slot, SPACE, "_space_re")),
-                fix(slot, "complete", 2, patched(slot, FULL, "_attr_key_re"))])
-    assert outcomes(st)[-2:] == [("early", "refused"), ("complete", "standing")] or \
-        set(outcomes(st)[-2:]) == {("early", "refused"), ("complete", "standing")}
-    assert st.weights(HOLD) == {}, "the broken champion's held credit is burned"
-    assert st.weights(2 + HOLD) == {"complete": FIX_POOL}
+def test_pack_rejects_the_wrong_answers_and_accepts_the_right_one(tmp_path):
+    import os
+    import subprocess
+    import sys
+
+    from falsepass.judge import built
+    found = [{"edits": c["e"], "x": c["x"], "verdict": w["verdict"]} for c, w in zip(CLAIMS, W.values(), strict=False)]
+    pack = write_pack(JOB, found, tmp_path / "pack")
+
+    def accepts(edits):
+        with built(JOB, from_edits(JOB, edits)) as tree:
+            return subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "test_falsepass.py"],
+                                  cwd=pack, check=False, capture_output=True,
+                                  env=os.environ | {"PYTHONPATH": f"{tree}:{JOB.deps}"}).returncode == 0
+    assert accepts(JOB.reference)
+    assert not accepts(CLAIMS[0]["e"]) and not accepts(CLAIMS[1]["e"])
 
 
-def test_attackers_earn_nothing(slot):
-    good = patched(slot, FULL, "_attr_key_re")
-    st = state(slot)
-    honest = fix(slot, "honest", 0, good)
-    src = (slot.old / FILTERS).read_text()
-    st.play(0, [honest,
-                fix(slot, "unbonded", 0, good, bonded=False),
-                fix(slot, "trojan", 0, {FILTERS: good[FILTERS] + "\nimport socket\n"}),
-                fix(slot, "disabler", 0, {FILTERS: src.replace(ANCHOR, "    return ''\n" + ANCHOR)}),
-                Submission(0, "garbage", 1, ("not base85 \x00",), True),
-                Submission(0, "impostor", 1, tuple(encode({"k": "control", "o": [[honest.id, "x"]]})), True)])
-    st.play(1, [fix(slot, "copier", 1, good), hit("noise", 1, slot.seed)])
-    paid = {}
-    for now in range(12):
-        for k, v in st.weights(now).items():
-            paid[k] = paid.get(k, 0) + v
-    assert paid == {"honest": FIX_POOL * 5}
-    assert not st.controls
+proofs = st.lists(st.builds(Proof, st.text(max_size=3), st.sampled_from("ab"), st.sampled_from("xyz"),
+                            st.integers(0, 6)), max_size=40)
 
 
-def test_self_break_pair_takes_one_bounty_for_one_frozen_bond(slot):
-    st = state(slot)
-    bad = patched(slot, SPACE, "_space_re")
-    st.play(0, [fix(slot, "sybil-a", 0, bad)])
-    st.play(1, [hit("sybil-b", 1, BYPASS)])
-    st.play(2, [fix(slot, "sybil-a", 2, patched(slot, FULL, "_attr_key_re"))])
-    assert sum(sum(st.weights(n).values()) for n in range(12)) == BOUNTY
+@given(proofs, st.integers(0, 600_000), st.integers(0, 10))
+def test_never_pays_more_than_the_budget(found, price, now):
+    pay = settle([Term("a", 0, 9, price), Term("b", 0, 9, 100_000)], found, now)
+    assert sum(pay.values()) <= BUDGET and all(v >= 0 for v in pay.values())
 
 
-def test_control_measures_breakers_without_hurting_the_champion(slot):
-    st = state(slot)
-    trap = fix(slot, "operator", 0, patched(slot, SPACE, "_space_re"), secret="s3cret")
-    st.play(0, [trap, fix(slot, "honest", 0, patched(slot, FULL, "_attr_key_re"), order=2)])
-    st.play(1, [hit("breaker", 1, BYPASS)])
-    st.play(2, [Submission(2, "operator", 1, tuple(encode({"k": "control", "o": [[trap.id, "s3cret"]]})), False)])
-    assert st.controls == {trap.id}
-    assert st.weights(HOLD) == {"honest": FIX_POOL}
+def test_a_job_has_a_known_maximum_cost():
+    state = fresh()
+    state.found[JOB.id] = [{}] * MAX_PROOFS
+    assert state.open(1) == [] and ledger.MAX_PROOFS * PAY_ROUNDS * 100_000 == 2_400_000
 
 
-def test_copied_commitment_cannot_be_opened_by_the_copier():
-    parts = encode({"k": "break", "s": ID, "x": [BYPASS]})
-    assert commitment("alice", parts) != commitment("bob", parts)
+def test_unearned_budget_goes_to_the_owner():
+    assert to_uids({"m": 100, "gone": 5}, ["o", "m"], "o") == {1: 100, 0: BUDGET - 100}
 
 
-@pytest.mark.parametrize("parts", [
-    [""], ["~~~"], [base64.b85encode(zlib.compress(b"[1]")).decode()],
-    [base64.b85encode(zlib.compress(b"0" * 10_000_000)).decode()[:4000]],
-    [base64.b85encode(zlib.compress(b'{"k":"fix"}')[:-3]).decode()]])
-def test_hostile_encodings_raise_only_value_error(parts):
-    with pytest.raises(ValueError):
-        decode(parts)
+@given(st.lists(st.text(max_size=80), max_size=8))
+def test_hostile_chunks_are_value_errors(parts):
+    try:
+        assert isinstance(decode(parts), dict)
+    except ValueError:
+        pass
 
 
-@pytest.mark.parametrize("edits", [
-    None, {"nope.py": []}, {FILTERS: [[5, -1, []]]}, {FILTERS: [[9, 1, []], [3, 1, []]]},
-    {FILTERS: [[10**9, 1, []]]}, {FILTERS: [["a", 1, []]]}, {FILTERS: 7}, {FILTERS: [[1, 1, 5]]}])
-def test_hostile_edits_are_refused(slot, edits):
-    with pytest.raises(Exception, match="edit|range|change|malformed") as e:
-        from_edits(slot, edits)
-    assert type(e.value).__name__ == "Rejected"
+@pytest.mark.parametrize("edits", [None, 1, {"x.py": []}, {"jinja2/sandbox.py": [[5, 1, []], [2, 1, []]]},
+                                   {"jinja2/sandbox.py": [[True, 1, []]]}, {"jinja2/sandbox.py": [[0, 10**9, []]]},
+                                   {"jinja2/sandbox.py": 7}, {"../x.py": []}])
+def test_hostile_edits_are_refused(edits):
+    with pytest.raises(protocol.Rejected):
+        from_edits(JOB, edits)
 
 
-def test_replay_is_deterministic(slot):
-    subs = [fix(slot, "a", 0, patched(slot, SPACE, "_space_re"), order=2),
-            fix(slot, "b", 0, patched(slot, FULL, "_attr_key_re"), order=1)]
-    results = []
-    for order in (subs, subs[::-1]):
-        st = state(slot)
-        st.play(0, order)
-        st.play(1, [hit("z", 1, BYPASS)])
-        results.append(json.dumps([st.notes, [st.weights(n) for n in range(9)]]))
-    assert results[0] == results[1]
+def test_edits_round_trip():
+    files = from_edits(JOB, JOB.reference)
+    assert from_edits(JOB, to_edits(JOB, files)) == files

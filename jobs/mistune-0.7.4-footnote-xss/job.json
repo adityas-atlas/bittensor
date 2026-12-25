@@ -1,0 +1,99 @@
+{
+ "package": "mistune",
+ "advisory": [
+  "CVE-2017-16876",
+  "CVE-2017-15612"
+ ],
+ "title": "footnote keys and link URLs inject markup even with escape=True",
+ "old": {
+  "version": "0.7.4",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/7b/ab/e71dd1ca31addcd0268c54859eaf75414a10fbc48c79078f7c3066e6ed0d/mistune-0.7.4-py2.py3-none-any.whl",
+    "sha256": "94b9f0c3c7f2bae302009d8bec2bb803daec8879e0ea2102630f5ea7ade2c96b"
+   }
+  ]
+ },
+ "fixed": {
+  "version": "0.8.4",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/09/ec/4b43dae793655b7d8a25f76119624350b4d65eb663459eb9603d7f1f0345/mistune-0.8.4-py2.py3-none-any.whl",
+    "sha256": "88a1051873018da288eee8538d476dffe1262495144b33ecb586c4ab266bb8d4"
+   }
+  ]
+ },
+ "deps": [],
+ "input": "{md: str}",
+ "seed": {
+  "md": "[^\"><script>alert(1)</script>]\n\n[^\"><script>alert(1)</script>]: x"
+ },
+ "benign": [
+  {
+   "md": "# Title\n\nSome *emphasis* and **strong** text."
+  },
+  {
+   "md": "A note[^1] here.\n\n[^1]: The footnote body."
+  },
+  {
+   "md": "Two[^Alpha] notes[^b c].\n\n[^Alpha]: first\n[^b c]: second"
+  },
+  {
+   "md": "[link](http://example.com/a?b=1 \"t\") and ![img](/x.png \"alt\")"
+  },
+  {
+   "md": "[ref][r] <http://example.com> a@b.com\n\n[r]: /path"
+  },
+  {
+   "md": "<b>raw</b> 1 < 2 > 0"
+  },
+  {
+   "md": "- one\n- two\n\n> quote\n\n| a | b |\n|:--|--:|\n| 1 | 2 |"
+  },
+  {
+   "md": "    indented <code>\n"
+  }
+ ],
+ "before": {
+  "version": "0.8.3",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/c8/8c/87f4d359438ba0321a2ae91936030110bfcc62fef752656321a72b8c1af9/mistune-0.8.3-py2.py3-none-any.whl",
+    "sha256": "b4c512ce2fc99e5a62eb95a4aba4b73e5f90264115c40b70a21e1f7d4e0eac91"
+   }
+  ]
+ },
+ "moved": {
+  "mistune.py": "mistune/__init__.py"
+ },
+ "grader": {
+  "kind": "pytest",
+  "source": {
+   "url": "https://files.pythonhosted.org/packages/2d/a4/509f6e7783ddd35482feda27bc7f72e65b5e7dc910eca4ab2164daf9c577/mistune-0.8.4.tar.gz",
+   "sha256": "59a3429db53c50b5c6bcc8a07f8848cb00d7dc8bdb431a4ab41920d201d4756e"
+  },
+  "tests": "mistune-0.8.4/tests",
+  "wheels": [
+   {
+    "url": "https://files.pythonhosted.org/packages/a8/a4/20da314d277121d6534b3a980b29035dcd51e6744bd79075a6ce8fa4eb8d/pytest-8.4.2-py3-none-any.whl",
+    "sha256": "872f880de3fc3a5bdc88a11b39c9710c3497a547cfa9320bc3c5e62fbf272e79"
+   },
+   {
+    "url": "https://files.pythonhosted.org/packages/54/20/4d324d65cc6d9205fabedc306948156824eb9f0ee1633355a8f7ec5c66bf/pluggy-1.6.0-py3-none-any.whl",
+    "sha256": "e920276dd6813095e9377c0bc5566d94c932c33b27a3e3945d8389c374dd4746"
+   },
+   {
+    "url": "https://files.pythonhosted.org/packages/2c/e1/e6716421ea10d38022b952c159d5161ca1193197fb744506875fbb87ea7b/iniconfig-2.1.0-py3-none-any.whl",
+    "sha256": "9deba5723312380e77435581c6bf4935c94cbfab9b1ed33ef8d238ea168eb760"
+   },
+   {
+    "url": "https://files.pythonhosted.org/packages/20/12/38679034af332785aac8774540895e234f4d07f7545804097de4b666afd8/packaging-25.0-py3-none-any.whl",
+    "sha256": "29572ef2b1f17581046b3a2227d5c611fb25ec70ca1ba8554b24b0e69331a484"
+   },
+   {
+    "url": "https://files.pythonhosted.org/packages/c7/21/705964c7812476f378728bdf590ca4b771ec72385c533964653c68e86bdc/pygments-2.19.2-py3-none-any.whl",
+    "sha256": "86540386c03d588bb81d44bc3928634ff26449851e99741617ecb9037ee5ec0b"
+   }
+  ]
+ }
+}

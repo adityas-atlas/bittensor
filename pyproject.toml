@@ -1,7 +1,7 @@
 [project]
-name = "graft-subnet"
-version = "0.1.0"
-description = "Bittensor subnet for minimal security backports that strangers are paid to break"
+name = "falsepass"
+version = "0.2.0"
+description = "Bittensor subnet that pays for proof that a coding task accepts a wrong answer"
 requires-python = ">=3.11"
 license = "MIT"
 dependencies = ["bittensor>=11.3,<12"]
@@ -10,20 +10,20 @@ dependencies = ["bittensor>=11.3,<12"]
 dev = ["pytest", "pytest-xdist", "hypothesis", "ruff"]
 
 [project.scripts]
-graft = "graft.cli:main"
+falsepass = "falsepass.cli:main"
 
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["graft"]
+packages = ["falsepass"]
 
 [tool.ruff]
 line-length = 110
 
 [tool.ruff.lint.per-file-ignores]
-"slots/*" = ["RUF012", "UP031", "SIM905"]
+"jobs/*" = ["RUF012", "UP031", "SIM905"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

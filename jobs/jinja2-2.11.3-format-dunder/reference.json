@@ -1,0 +1,51 @@
+{
+ "edits": {
+  "jinja2/sandbox.py": [
+   [
+    396,
+    0,
+    [
+     "                        fmt = self.wrap_str_format(value)\n",
+     "                        if fmt is not None:\n",
+     "                            return fmt\n"
+    ]
+   ],
+   [
+    413,
+    0,
+    [
+     "            fmt = self.wrap_str_format(value)\n",
+     "            if fmt is not None:\n",
+     "                return fmt\n"
+    ]
+   ],
+   [
+    427,
+    0,
+    [
+     "\n",
+     "    def wrap_str_format(self, value):\n",
+     "        \"\"\"Return a sandboxed replacement for a bound str.format method.\"\"\"\n",
+     "        fmt = inspect_format_method(value)\n",
+     "        if fmt is None:\n",
+     "            return None\n",
+     "\n",
+     "        def wrapper(*args, **kwargs):\n",
+     "            return self.format_string(fmt, args, kwargs, value)\n",
+     "\n",
+     "        return wrapper\n"
+    ]
+   ]
+  ],
+  "jinja2/filters.py": [
+   [
+    1069,
+    1,
+    [
+     "            return environment.getattr(obj, name)\n"
+    ]
+   ]
+  ]
+ },
+ "note": "Wrap str.format and str.format_map when they are looked up, by attribute, by item and by the attr filter."
+}

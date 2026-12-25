@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 
 import subnet
-
 from graft.chain import Network, follow, set_weights, submit
 from graft.ledger import BUDGET
 from graft.miner import breaker, fix_payload
