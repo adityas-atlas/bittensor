@@ -27,7 +27,7 @@ Nine miners and two validators with three anchors each, every one a separate pro
 | What happened | Result |
 |---|---|
 | Six files stored, three regions each | 18 of 18 copies proved in round two |
-| Cheat: one disk in Frankfurt sold as a copy in Singapore, through a relay | refused, fastest answer 150 ms, limit 15 |
+| Cheat: one disk in Frankfurt sold as a copy in Singapore, through a relay | refused, fastest answer 151 ms, limit 15 |
 | Cheat: quietly dropped a third of the data | refused at the first missing piece |
 | Cheat: proves the data but will not give it back | refused by the restore drill |
 | A rogue agent with the live key deletes everything | accepted, and waits for the hold |

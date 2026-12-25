@@ -6,7 +6,7 @@ Record a terminal. Plain voice, no music.
 |---|---|---|
 | 0:00 | Headline about the deleted database | "In April an AI agent deleted a company's database, and every backup, in nine seconds. Nobody was hacked. The agent simply had the password." |
 | 0:15 | README, first diagram | "Antipode keeps a locked copy with three strangers on three continents. They do not take orders from your password." |
-| 0:30 | `python demo/run.py`, first rounds | "Are the copies really far apart? We ask for random pieces and time the answer. Nothing outruns light. This miner sells one disk in Frankfurt as a copy in Singapore. 150 milliseconds. Refused. This one threw a third away. Refused. This one will not give the file back. Refused." |
+| 0:30 | `python demo/run.py`, first rounds | "Are the copies really far apart? We ask for random pieces and time the answer. Nothing outruns light. This miner sells one disk in Frankfurt as a copy in Singapore. 151 milliseconds. Refused. This one threw a third away. Refused. This one will not give the file back. Refused." |
 | 1:05 | Attack section | "Now the bad day. An agent with the live key deletes everything. Europe burns down. Our own server dies too." |
 | 1:20 | Veto line | "The owner opens the offline kit. One veto, straight to every surviving node. We are not needed." |
 | 1:35 | Restore line | "A new laptop, and all six files are back, identical." |
