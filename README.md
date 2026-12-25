@@ -14,7 +14,7 @@ def test_xmlattr_key_invalid(self, env, sep):
     ...render(key=f"class{sep}onclick=alert(1)")
 ```
 
-Every payload also contains `=`. So an answer that refuses **only** `=` passes all seven tests, and all 551 official tests we run. The space, the slash and the `>` still get through. Try it:
+Every payload also contains `=`. So an answer that refuses **only** `=` passes all seven tests, and all 551 official tests we run. A space, a tab or a slash still smuggles in `onclick`. Try it:
 
 ```console
 $ falsepass grade examples/only-equals.json
