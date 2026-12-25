@@ -5,10 +5,10 @@ Submit the strongest possible entry to the 2026 Bittensor Global Hackathon. Opti
 judge score against the published rubric, not for novelty alone or feature count.
 
 ## Hard constraints
-- Final deadline is reported as both 12 Jan and 19 Jan 2027. Plan for 12 Jan, 15:59 UTC.
+- Final deadline: 19 January 2027, 23:59 UTC+8 (official page).
 - Required: track choice, open-source repo with setup docs, working prototype, demo video or live
-  walkthrough, short pitch. Prior work must be disclosed.
-- Reported Track 1 weights: incentive mechanism 30, technical execution 25, market relevance 15,
+  walkthrough, short pitch, live testnet NetUID for Track 1. Prior work must be disclosed.
+- Official weights: incentive mechanism 30, technical execution 25, market relevance 15,
   Bittensor fit 10, scalability 10, go-to-market 10.
 - Nothing in the submission may be simulated without being labelled as simulated.
 
