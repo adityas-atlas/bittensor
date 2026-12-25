@@ -53,9 +53,8 @@ def test_controls_pay_breakers_and_never_displace_an_honest_champion():
     good, trap = Patch("g", "s", "alice", 0, 1, 10), Patch("c", "s", "op", 0, 2, 3)
     pay = total([SLOT], [good, trap], [Break("c", "bob", 2, 4)], {"c"})
     assert pay == {"alice": FIX_POOL * 6, "bob": BOUNTY}
-    assert assurance(good, [("g", "bob"), ("g", "bob"), ("g", "eve")], [good, trap],
-                     [Break("c", "bob", 2, 4)], {"c"}) == {
-        "attempts": 3, "breakers": 2, "controls_caught": 1, "controls": 1}
+    assert assurance({"c"}, [Break("c", "bob", 2, 4)], ["bob", "eve"]) == {
+        "active_breakers": 2, "failed_attempts": 2, "controls_caught": 1, "controls": 1}
 
 
 def test_unknown_or_future_targets_pay_nothing():

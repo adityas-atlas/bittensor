@@ -86,9 +86,8 @@ def settle(slots, patches, breaks, controls, now):
     return pay
 
 
-def assurance(patch, breaks_tried, patches, breaks, controls):
-    """What may honestly be printed beside a surviving patch."""
-    caught = {b.target for b in breaks} & set(controls)
-    attempts = [hotkey for target, hotkey in breaks_tried if target == patch.id]
-    return {"attempts": len(attempts), "breakers": len(set(attempts)),
-            "controls_caught": len(caught), "controls": len([p for p in patches if p.id in controls])}
+def assurance(controls, breaks, failed):
+    """What may honestly be printed beside a surviving patch. Silence only counts if controls get caught."""
+    winners = {b.hotkey for b in breaks}
+    return {"active_breakers": len(winners | set(failed)), "failed_attempts": len(failed),
+            "controls_caught": len({b.target for b in breaks} & set(controls)), "controls": len(controls)}
