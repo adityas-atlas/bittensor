@@ -1,43 +1,49 @@
-# Graft: pitch and go to market
+# FalsePass: pitch and go to market
 
-**Pay to have your own backport attacked.**
+**Send us a coding task. We return a wrong answer your tests accept, and the check that stops it.**
 
 ## Problem
-Teams stay pinned to old releases because upgrading breaks things. When an advisory lands they copy the upstream diff by hand and hope. On 13 real Python advisories, the automatic version of that failed on 8 (5 of 10 when we exclude slots whose fix spans several releases). Even upstream gets it wrong: Jinja2 needed two advisories for one hole.
+Coding models are trained and ranked on tasks graded by tests. A loose test rewards wrong code. Published audits keep finding this: UTBoost found that 28.4% and 15.7% of passing patches on two SWE-bench leaderboards were wrong, and Hacker-Fixer found 16% of 1,968 terminal tasks exploitable. We saw it ourselves: Jinja2's own security test checks seven characters and really tests one.
 
-## Why now
-EU Cyber Resilience Act reporting duties [apply since 11 September 2026, and the main obligations from 11 December 2027](https://digital-strategy.ec.europa.eu/en/policies/cra-reporting). They cover products already on the market, and [can extend to vulnerabilities in third-party components](https://www.goodwinlaw.com/en/insights/publications/2026/09/alerts-lifesciences-technology-preparing-for-eu-cyber-resilience-act).
+## Buyer
+The person responsible for quality at a company that sells training tasks to AI labs. Tasks reportedly sell for $200 to $2,000 each, so one rejected batch costs more than an audit.
 
-## People already pay
-HeroDevs [raised 125 million dollars](https://www.securityweek.com/herodevs-raises-125-million-to-secure-deprecated-oss/) selling supported builds of end-of-life open source. [TuxCare sells patched Python libraries](https://docs.tuxcare.com/els-for-libraries/python-libraries/). Both ask you to trust their engineers. Graft gives you a patch and a replayable record of who failed to break it.
+## Offer
+| Stage | What they get | Price hypothesis, untested |
+|---|---|---|
+| Entry | 50 retired or public tasks attacked for two weeks | pay per proven false pass, nothing if we find none |
+| Core | A gate before shipping: every new task is attacked first | 5 to 10% of the task's sale price |
+| Later | Hardened checks delivered with each task | included |
+
+## Why not just run a script?
+We did. Our free search finds 5 false passes on five jobs. Three model miners found 26 more. The free results are built in as unpaid checks, so buyers pay only for what a script misses.
 
 ## Why Bittensor
-Our fuzzer caught 21 of 40 bad patches. A second breaker that reads code caught all 40, including the 19 the fuzzer missed. The difference was a different way of looking, not more compute. One vendor has one way of looking. An open market pays anyone who looks differently, and pays only when code proves them right.
+- Finding is hard and checking takes seconds.
+- Searchers differ. The best single miner missed 6 of 26.
+- Most attempts fail, so paying only for proof is cheaper than paying for time.
+- **Nobody has to trust the finder.** A patch from a stranger is a risk. A counterexample from a stranger is just an input you can run.
 
-## First customer
-A platform or security team at a company with 50 to 500 engineers, running Python services it cannot upgrade this quarter, with an audit coming.
+This is a plausible advantage, not a proven one. A single company could run the same bounty. With emissions at zero it is still a business: a fee per proof.
 
-| Stage | Offer | Price hypothesis, untested |
-|---|---|---|
-| Entry | Upload **your** backport, strangers attack it for a fixed period, get an evidence pack | 500 USD per patch |
-| Core | A slot for your pinned version, patch delivered as a wheel with evidence | 2,000 USD per advisory |
-| Recurring | Watch a lockfile, open slots automatically | from 1,500 USD a month |
+## Competition
+| | Difference |
+|---|---|
+| A lab's own model loop | Strong, and private. We must find what it misses. This is the test that decides whether we have a business |
+| Audit tools and environment platforms | Find problems with fixed methods. We pay per proof, open to any method |
+| Benchmark subnets | Rank models or agents on a benchmark. We attack the benchmark |
 
-Revenue buys and burns subnet alpha to fund slots, so rewards can outlive emissions.
-
-## Channels
-1. Publish attacked backports for popular end-of-life packages, free, each with its replay command.
-2. Direct outreach to teams with public pins on affected versions.
-3. Partner with dependency scanners, which find the problem and stop there.
+## Token
+A proof earns a fixed share of emission for three rounds. Price per job follows the fee, so a job should never emit more than it brings in. Unearned emission burns.
 
 ## Roadmap
-| When | Milestone | Proof |
+| When | Milestone | Stop if |
 |---|---|---|
-| Before submission | Testnet NetUID, outside miners invited | public evidence log |
-| Month 1 | 50 slots, live advisories, three design partners | signed letters |
-| Month 2 to 3 | Separate signer host, independent predicate authors, external review | published report |
-| Month 4 | Mainnet if a design partner pays and outside breakers beat the reference fuzzer | both, or no launch |
-| Later | JavaScript, then Java | same mechanism |
+| Before submission | Testnet NetUID, outside miners invited | |
+| Month 1 | One vendor's sample audited | no vendor shares a sample |
+| Month 2 | Side by side test against one strong private loop at equal compute | the market finds no more than the loop |
+| Month 3 | Closed miner pool for private tasks | |
+| Later | JavaScript, then any task with an automatic grader | |
 
 ## Still unproven
-No customer interview has been done and no price has been tested. Slot authoring is manual today and needs review by someone other than the patch author.
+No customer interview has been done and no price has been tested. The jobs so far are open source security fixes, not lab tasks.

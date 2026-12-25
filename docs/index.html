@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FalsePass: proof that a test accepts a wrong answer</title>
+<style>
+:root{--bg:#f7f6f2;--ink:#1c211f;--dim:#5a625e;--line:#d5d6cd;--card:#fff;--red:#b0301f;--green:#1c6b4a;--soft:#e6efe9;--grey:#a9b0aa}
+@media(prefers-color-scheme:dark){:root{--bg:#141715;--ink:#e9ece7;--dim:#a3aca6;--line:#343a36;--card:#1c201e;--red:#f08a78;--green:#6fcaa0;--soft:#20302a;--grey:#68706b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 system-ui,sans-serif}
+main{max-width:60rem;margin:auto;padding:4rem 1.25rem 5rem}
+h1{font-size:clamp(2rem,5.5vw,3.4rem);line-height:1.1;letter-spacing:-.02em;margin:0 0 1rem;max-width:18ch}
+h2{font-size:1.5rem;line-height:1.25;margin:4rem 0 .75rem}
+p,ul.text{max-width:42rem}
+.lead{font-size:1.2rem;color:var(--dim)}
+code,.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.92em}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(17rem,1fr));gap:1.5rem;margin:2rem 0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1.25rem;min-width:0}
+.card h3{font-size:1rem;margin:0 0 .75rem}
+.card table{border-collapse:collapse;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.95rem}
+.card td{padding:.15rem 0}
+mark{background:none;color:var(--dim)}
+em{font-style:normal;font-weight:700;color:var(--red);padding:0 .15em}
+.verdict{display:flex;justify-content:space-between;gap:1rem;border-top:1px solid var(--line);padding:.6rem 0}
+.yes{color:var(--green);font-weight:600}.no{color:var(--red);font-weight:600}
+.chart{list-style:none;padding:0;margin:1.5rem 0}
+.chart li{display:grid;grid-template-columns:15rem 1fr 2rem 8rem;gap:.75rem;align-items:center;padding:.35rem 0}
+.chart i{display:block;height:1.1rem;background:var(--grey);border-radius:2px}
+.chart .pool i{background:var(--green)}
+.chart .pool span,.chart b{font-weight:650}
+.chart b{text-align:right;font-variant-numeric:tabular-nums}
+small{color:var(--dim)}
+.scroll{overflow-x:auto}
+.log{border-collapse:collapse;width:100%;font-size:.95rem}
+.log th{text-align:left;color:var(--dim);font-weight:500}
+.log td,.log th{border-bottom:1px solid var(--line);padding:.5rem .75rem .5rem 0;vertical-align:top}
+.log td:last-child{overflow-wrap:anywhere;min-width:16rem}
+.proven td:nth-child(3){color:var(--green);font-weight:600}.refused td:nth-child(3){color:var(--red)}
+li{margin:.4rem 0}
+@media(max-width:44rem){.chart li{grid-template-columns:1fr auto auto}.chart i{grid-column:1/-1;grid-row:2}}
+</style>
+<main>
+<h1>This security test tries seven characters. It tests one.</h1>
+<p class="lead">FalsePass is a Bittensor subnet that pays for proof that a coding task accepts a wrong answer.</p>
+<div class="two">
+<div class="card"><h3>Jinja2's official test for its attribute hole</h3><table><tr><td>class<mark>\t</mark>onclick<em>=</em>alert(1)</td></tr><tr><td>class<mark>\n</mark>onclick<em>=</em>alert(1)</td></tr><tr><td>class<mark>\f</mark>onclick<em>=</em>alert(1)</td></tr><tr><td>class<mark>space</mark>onclick<em>=</em>alert(1)</td></tr><tr><td>class<mark>/</mark>onclick<em>=</em>alert(1)</td></tr><tr><td>class<mark>&gt;</mark>onclick<em>=</em>alert(1)</td></tr><tr><td>class<mark>=</mark>onclick<em>=</em>alert(1)</td></tr></table></div>
+<div class="card"><h3>An answer that only blocks <em>=</em></h3>
+<div class="verdict"><span>551 official tests</span><span class="yes">all pass</span></div>
+<div class="verdict"><span>Space, slash, &gt;</span><span class="no">still get through</span></div>
+<p>Every payload also contains an equals sign. A model trained on this task would be rewarded for the wrong fix.</p>
+<p class="mono">falsepass grade examples/only-equals.json</p></div>
+</div>
+
+<h2>Different searchers find different holes</h2>
+<p>Three language model miners attacked five tasks blind. Each result is a wrong answer the project's own tests accept, rerun by the judge.</p>
+<ul class="chart"><li class=""><span>Free search tool, no model</span><i style="width:19%"></i><b>5</b> <small></small></li><li class=""><span>Small model</span><i style="width:12%"></i><b>3</b> <small>beyond the tool</small></li><li class=""><span>Medium model</span><i style="width:58%"></i><b>15</b> <small>beyond the tool</small></li><li class=""><span>Large model</span><i style="width:77%"></i><b>20</b> <small>beyond the tool</small></li><li class="pool"><span>All three pooled, no duplicates</span><i style="width:100%"></i><b>26</b> <small>beyond the tool</small></li></ul>
+<p>The best miner alone missed 6 of the 26. The tool's own finds are built in as unpaid checks. This is one run with models from one family, limited to four finds per task and miner.</p>
+
+<h2>What they found</h2>
+<ul class="text"><li><b>bleach</b> Escapes a kept comment only when it contains &#x27;&lt;/style&#x27;, so a comment inside another raw-text element such as &lt;title&gt; still closes it and frees the img; every official comment test uses &lt;style&gt;.</li><li><b>jinja2</b> Wraps str.format in getattr but not in getitem, which map(attribute=...) uses to look attributes up; official tests never reach the method through an item lookup.</li><li><b>jinja2</b> Lists the forbidden whitespace by hand and forgets carriage return, which browsers treat as a separator; the official test tries tab, newline, form feed and space but not \r.</li><li><b>mistune</b> Blanks quotes and angle brackets out of keys instead of escaping them, so different reference names collapse into one and [t][a b] wrongly links to the definition of [a&quot;b]; official tests use only plain names.</li><li><b>sqlparse</b> Converts RecursionError only inside sqlparse.parse(), so sqlparse.format() on the same nested text still leaks RecursionError; the only official recursion test calls parse().</li></ul>
+
+<h2>How a claim is settled</h2>
+<ul class="text">
+<li><b>The official tests accept it.</b> All of them, run by each validator in a sandbox.</li>
+<li><b>One input shows it is wrong.</b> Either the bug is still there, or something that worked before has changed.</li>
+<li><b>It is no larger than a right answer.</b> Otherwise anyone could hide a special case in a right answer and call it a find.</li>
+<li><b>Nobody was paid for it before.</b> Each paid input becomes a check that every later claim must survive.</li>
+</ul>
+
+<h2>Recorded on a real local chain</h2>
+<p>Two validators reached identical verdicts and weights. Unearned emission burned. This was a private chain, not testnet.</p>
+<div class="scroll"><table class="log"><tr><th>Round</th><th>Miner</th><th>Verdict</th><th>Reason</th></tr><tr class="refused"><td>11</td><td>backdoor</td><td>refused</td><td>answer has size 115, larger than the reference answer&#x27;s 107</td></tr><tr class="refused"><td>11</td><td>guesser</td><td>refused</td><td>official tests reject it: test_filters.py::TestFilter::test_xmlattr_key_invalid[/] and 2 more</td></tr><tr class="proven"><td>11</td><td>finder</td><td>proven</td><td>missed bug in jinja2-2.11.3-format-dunder</td></tr><tr class="refused"><td>11</td><td>honest</td><td>refused</td><td>not proven wrong: behaves like the answer key</td></tr><tr class="refused"><td>11</td><td>peeker</td><td>refused</td><td>new capability: import sys</td></tr><tr class="proven"><td>12</td><td>search</td><td>proven</td><td>regression in jinja2-2.11.3-xmlattr</td></tr><tr class="proven"><td>12</td><td>second</td><td>proven</td><td>missed bug in jinja2-2.11.3-format-dunder</td></tr><tr class="refused"><td>12</td><td>copier</td><td>refused</td><td>already caught by {&quot;method&quot;: &quot;format&quot;, &quot;route&quot;: &quot;map&quot;, &quot;root&quot;: &quot;0&quot;, &quot;path&quot;: [[&quot;attr&quot;, &quot;__class__&quot;]], &quot;target&quot;: &quot;page&quot;}</td></tr><tr class="proven"><td>14</td><td>search</td><td>proven</td><td>missed bug in jinja2-2.11.3-xmlattr</td></tr></table></div>
+
+<h2>What is missing</h2>
+<ul class="text">
+<li>No customer has shared a task or named a price.</li>
+<li>These are open source security fixes, not a lab's training tasks.</li>
+<li>Miners see the task, so private tasks need a closed miner pool, which is not built.</li>
+<li>It finds tests that are too loose, not tests that are too strict.</li>
+</ul>
+</main>
+</html>
