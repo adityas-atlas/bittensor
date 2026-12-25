@@ -43,7 +43,7 @@ pre{background:var(--panel);border:1px solid var(--line);padding:14px;overflow-x
 <div class="scroll">{{BOARD}}</div>
 
 <h2>What the breaker found</h2>
-<p>Jinja2 3.1.3 fixed an attribute injection by refusing whitespace in attribute names. That fix was incomplete, and a second advisory followed months later (CVE-2024-34064). Given a backport of the first fix, the fuzzer found the gap within one round.</p>
+<p>Jinja2 3.1.3 fixed an attribute injection by refusing whitespace in attribute names. That fix was incomplete, and a second advisory followed months later (CVE-2024-34064). Given a backport of the first fix, the fuzzer found the gap during this run.</p>
 <dl><dt>Input</dt><dd>{{WITNESS}}</dd><dt>Patched build</dt><dd class="hit">{{SHOWN}}</dd><dt>Official later fix</dt><dd class="ok">{{FIXED}}</dd></dl>
 
 <h2>Why not just apply the upstream diff?</h2>

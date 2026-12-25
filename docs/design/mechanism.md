@@ -27,10 +27,10 @@ Every valid break joins that slot's gate permanently.
 ## Payment
 A round budget splits into a FIX pool and a BREAK pool. Anything unearned is burned.
 
-1. **Champion credit is held for H rounds.** If the patch breaks first, held credit is burned.
+1. **Champion credit is held for H rounds.** If the patch breaks first, its author gets none of it. When no patch is left, it burns.
 2. **The bounty B is flat from the first round.** It does not grow with patch age, so waiting only risks losing the race.
 3. **FIX hotkeys must hold native locked collateral of at least B.** A broken author is barred: weight zero from then on. The chain has no slashing. It releases collateral at a rate k per alpha the hotkey earns, and validator dividends count as earnings, so the owner sets `collateral_drain_ratio` to 1/50 before anyone bonds: a broken author must earn 50 B from other work to recover B.
-4. **A cheaper patch is paid for what it removes.** Reveals are public, so winner-takes-all would pay whoever copies the leader and shaves a line. Instead a slot's credit is split along the chain of improvements: with costs 20 then 14, the improver gets 6/20 and the first author keeps 14/20. Shares telescope, so splitting one improvement across many keys earns nothing extra. Each step must save at least 10 percent. If one link breaks, its share burns.
+4. **A cheaper patch is paid for what it removes.** Reveals are public, so winner-takes-all would pay whoever copies the leader and shaves a line. Instead a slot's credit is split along the chain of improvements: with costs 20 then 14, the improver gets 6/20 and the first author keeps 14/20. Shares telescope, so splitting one improvement across many keys earns nothing extra. Each step must save at least 10 percent. The split counts only patches still standing when the credit is paid, so a bad early patch cannot keep a good one's share.
 5. **The free automatic incumbent earns nothing.** A miner is paid only when it is broken, cannot be built, or is beaten on cost by 10 percent.
 6. **Controls.** The operator enters known-bad patches through ordinary bonded hotkeys, with a prior hash commitment that they are controls. The share breakers catch is published beside every surviving patch.
 

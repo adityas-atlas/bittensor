@@ -1,12 +1,12 @@
 {
- "netuid": 10,
+ "netuid": 3,
  "round_blocks": 120,
- "bond_rao": 100000000000,
+ "bond_rao": 5000000000,
  "operator": "5Cygx288BBMAwLWeQeCQkLtxFdmEer54mskLVYtL1oQHjeiP",
  "slots": [
   {
    "id": "jinja2-2.11.3-xmlattr",
-   "opened": 23,
+   "opened": 10,
    "rounds": 7
   }
  ]

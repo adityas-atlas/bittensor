@@ -10,7 +10,7 @@ See one complete run on [docs/index.html](docs/index.html), generated from recor
 
 Seven miners and two validators on a private Subtensor network built from the official source:
 
-- `incomplete` submitted a backport of the fix Jinja2 3.1.3 **really shipped**. The reference fuzzer, told nothing, broke it in the next round and was paid. Upstream needed a second advisory for the same gap (CVE-2024-34064).
+- `incomplete` submitted a backport of the fix Jinja2 3.1.3 **really shipped**. The reference fuzzer, told nothing, broke it two rounds later and was paid. Upstream needed a second advisory for the same gap (CVE-2024-34064).
 - `trap`, a bad patch planted by the operator, was caught by the same input. That is how we know the breaker was awake.
 - `complete` stood for the three-round hold and received the full 80% FIX pool. `copier`, `trojan` and `unbonded` received nothing. Everything unearned was burned.
 - Both validators computed identical verdicts and weights, and the chain accepted every weight.
@@ -53,7 +53,7 @@ flowchart LR
 | Collateral damage | old and fixed agree, patched differs | patch broken |
 | Upstream hole | the predicate fails on the official fix too | not paid |
 
-- **80%** of each round pays standing patches: the first author, then each improver for the share of cost they removed. Credit is held for three rounds and burned if the patch breaks. **20%** pays breaks.
+- **80%** of each round pays standing patches: the first author, then each improver for the share of cost they removed. Credit is held for three rounds and lost if the patch breaks. **20%** pays breaks.
 - Patches travel fully on chain, compressed, usually in one 512-byte commitment. There are no miner servers, so validators never fetch a miner's URL.
 - All state is a pure function of public bytes. `graft replay` recomputes every verdict and payment.
 
@@ -79,6 +79,8 @@ git clone https://github.com/opentensor/subtensor && cd subtensor
 ./scripts/localnet.sh            # first build takes a while
 python demo/run.py               # from this repository, in a second terminal
 ```
+
+Each run registers a new subnet, and the chain doubles the price each time. Runs also raise the price later subnets open at. If a run fails with "Insufficient funds" or "Stake amount is too low", restart `localnet.sh` for a fresh chain.
 
 Testnet: [docs/guides/testnet.md](docs/guides/testnet.md).
 

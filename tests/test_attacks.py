@@ -41,6 +41,12 @@ def test_broken_improver_share_burns_and_does_not_hurt_the_author():
     assert after == {"author": FIX_POOL}
 
 
+def test_patch_known_broken_takes_nothing_from_the_correct_one():
+    """Seen on the live chain: a bad patch that came first kept 25/30 of the good patch's credit."""
+    both = [Patch("bad", "s", "early", 0, 1, 30), Patch("good", "s", "complete", 1, 1, 25)]
+    assert settle(SLOT, both, [Break("bad", "x", 2, 1)], set(), 1 + HOLD) == {"complete": FIX_POOL}
+
+
 def test_layout_cannot_change_the_cost(slot):
     normal = patched(slot, FULL, "_attr_key_re")
     joined = {FILTERS: normal[FILTERS].replace(" is not None:\n            raise", " is not None: raise")}

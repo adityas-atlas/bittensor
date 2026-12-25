@@ -4,7 +4,7 @@ import re
 from html import escape
 from pathlib import Path
 
-from graft.judge import built
+from graft.judge import BREAKS, built
 from graft.protocol import from_edits
 from graft.sandbox import run
 from graft.slot import Slot
@@ -23,13 +23,15 @@ PLAYERS = {
     "owner": ("BURN", "Unearned budget, destroyed"),
 }
 WORDS = {"standing": ("stands", "ok"), "refused": ("refused", "no"), "broken": ("broken", "hit"),
+         "no break": ("finds nothing", "ctl"), "hole-open": ("breaks one", "ok"), "collateral": ("breaks one", "ok"),
+         "unstable": ("breaks one", "ok"),
          "control opened": ("opens control", "ctl")}
 
 
 def cell(notes, share):
     out = []
     for n in notes:
-        word, tone = WORDS.get(n["outcome"], ("breaks one", "ok"))
+        word, tone = WORDS[n["outcome"]]
         out.append(f'<span class="{tone}" title="{escape(n["detail"])}">{word}</span>')
     if share:
         out.append(f'<b style="--w:{share:.0%}">{share:.0%}</b>')
@@ -40,7 +42,7 @@ def board(rows):
     authors = {n["id"]: n["hotkey"] for r in rows for n in r["notes"] if n["outcome"] == "standing"}
     for r in rows:
         r["notes"] += [{"hotkey": authors[n["detail"].split(" by ")[0]], "outcome": "broken", "detail": n["detail"]}
-                       for n in r["notes"] if n["outcome"] in ("hole-open", "collateral")]
+                       for n in r["notes"] if n["outcome"] in BREAKS]
     first = rows[0]["round"]
     head = "".join(f"<th>{r['round'] - first}</th>" for r in rows)
     body = ""
@@ -68,7 +70,7 @@ def main():
     gate = json.loads((RESULTS / "gate.json").read_text())
     cal = json.loads((RESULTS / "calibration.json").read_text())
     rows = live["validators"]["validator-1"]
-    hit = next(n for r in rows for n in r["notes"] if n["outcome"] in ("hole-open", "collateral"))
+    hit = next(n for r in rows for n in r["notes"] if n["outcome"] in BREAKS)
     witness = json.loads(hit["detail"].split(" by ", 1)[1])
     patch = json.loads((ROOT / "examples" / "patches" / "jinja2-xmlattr-incomplete.json").read_text())
     slot = Slot(patch["slot"])

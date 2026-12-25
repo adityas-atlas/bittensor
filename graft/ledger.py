@@ -68,14 +68,15 @@ def settle(slots, patches, breaks, controls, now):
     def shares(slot, r):
         """Pay each patch for the cost it removed. The first author keeps whatever nobody improved on.
 
+        Patches broken during the hold are left out, or a bad early patch would keep a good one's credit.
         Shares telescope, so shaving a copied patch in many small steps earns no more than in one.
         """
         beaten = first.get("incumbent:" + slot.id)
-        ceiling = None if slot.incumbent_cost is None or (beaten and beaten.round <= r) else slot.incumbent_cost
+        ceiling = None if slot.incumbent_cost is None or (beaten and beaten.round <= now) else slot.incumbent_cost
         line = []
         for p in sorted(patches, key=lambda p: (p.round, p.order, p.hotkey)):
             limit = line[-1].cost if line else ceiling
-            if (p.slot == slot.id and p.id not in controls and stands(p, r)
+            if (p.slot == slot.id and p.id not in controls and stands(p, r) and stands(p, now)
                     and (limit is None or p.cost * UNDERCUT[1] <= limit * UNDERCUT[0])):
                 line.append(p)
         saved = [before.cost - after.cost for before, after in pairwise(line)]
@@ -88,8 +89,7 @@ def settle(slots, patches, breaks, controls, now):
         parts = shares(slot, earned)
         whole = sum(part for _, part in parts)
         for p, part in parts:
-            if stands(p, now):
-                pay[p.hotkey] = pay.get(p.hotkey, 0) + FIX_POOL // len(live) * part // whole
+            pay[p.hotkey] = pay.get(p.hotkey, 0) + FIX_POOL // len(live) * part // whole
 
     due = [b for b in first.values() if b.round == now and barred.get(b.hotkey, now + 1) > now]
     each = min(BOUNTY, BREAK_POOL // len(due)) if due else 0

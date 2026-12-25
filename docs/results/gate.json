@@ -6,7 +6,7 @@
   "applied": 2,
   "incumbent": "cannot be built",
   "reason": "does not parse",
-  "seconds": 2
+  "seconds": 1
  },
  {
   "slot": "django-2.2.17-upload-path",
@@ -15,7 +15,7 @@
   "applied": 11,
   "incumbent": "cannot be built",
   "reason": "hole-open on {\"name\": \"..\"}",
-  "seconds": 139
+  "seconds": 106
  },
  {
   "slot": "gunicorn-20.1.0-transfer-encoding",
@@ -24,12 +24,12 @@
   "applied": 31,
   "incumbent": "hole-open",
   "broken_by": "hand-written input",
-  "cost": 38,
+  "cost": 20,
   "tried": 2000,
   "witness": {
    "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\n\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
   },
-  "seconds": 30
+  "seconds": 34
  },
  {
   "slot": "h11-0.11.0-chunked",
@@ -38,10 +38,10 @@
   "applied": 3,
   "incumbent": "survived",
   "broken_by": null,
-  "cost": 23,
+  "cost": 16,
   "tried": 2115,
   "witness": null,
-  "seconds": 10
+  "seconds": 13
  },
  {
   "slot": "jinja2-2.11.3-format-dunder",
@@ -50,7 +50,7 @@
   "applied": 1,
   "incumbent": "cannot be built",
   "reason": "hole-open on {\"method\": \"format\", \"route\": \"apply\", \"root\": \"0\", \"path\": [[\"attr\", \"__class__\"]], \"target\": \"page\"}",
-  "seconds": 2
+  "seconds": 3
  },
  {
   "slot": "jinja2-2.11.3-xmlattr",
@@ -59,7 +59,7 @@
   "applied": 28,
   "incumbent": "cannot be built",
   "reason": "hole-open on {\"attrs\": {\"x onmouseover=alert(1)\": \"y\"}, \"autospace\": true}",
-  "seconds": 14
+  "seconds": 9
  },
  {
   "slot": "mistune-0.7.4-footnote-xss",
@@ -68,7 +68,7 @@
   "applied": 8,
   "incumbent": "cannot be built",
   "reason": "hole-open on {\"md\": \"[^\\\"><script>alert(1)</script>]\\n\\n[^\\\"><script>alert(1)</script>]: x\"}",
-  "seconds": 6
+  "seconds": 8
  },
  {
   "slot": "requests-2.28.2-netrc",
@@ -77,10 +77,10 @@
   "applied": 5,
   "incumbent": "survived",
   "broken_by": null,
-  "cost": 8,
+  "cost": 5,
   "tried": 2128,
   "witness": null,
-  "seconds": 34
+  "seconds": 40
  },
  {
   "slot": "sqlparse-0.4.1-recursion",
@@ -92,7 +92,7 @@
   "cost": 14,
   "tried": 2086,
   "witness": null,
-  "seconds": 31
+  "seconds": 33
  },
  {
   "slot": "starlette-0.20.4-staticfiles",
@@ -104,7 +104,7 @@
   "cost": 2,
   "tried": 1071,
   "witness": null,
-  "seconds": 139
+  "seconds": 133
  },
  {
   "slot": "urllib3-1.26.5-redirect-cookie",
@@ -113,10 +113,10 @@
   "applied": 3,
   "incumbent": "survived",
   "broken_by": null,
-  "cost": 5,
+  "cost": 4,
   "tried": 2015,
   "witness": null,
-  "seconds": 61
+  "seconds": 63
  },
  {
   "slot": "waitress-1.2.1-smuggling",
@@ -125,7 +125,7 @@
   "applied": 7,
   "incumbent": "cannot be built",
   "reason": "collateral on {\"request\": \"GET /x/y?q=1 HTTP/1.1\\r\\nHost: a\\r\\n\\r\\n\"}",
-  "seconds": 8
+  "seconds": 6
  },
  {
   "slot": "werkzeug-2.1.2-nameless-cookie",
@@ -134,11 +134,11 @@
   "applied": 46,
   "incumbent": "collateral",
   "broken_by": "fuzzer",
-  "cost": 11,
+  "cost": 7,
   "tried": 208,
   "witness": {
    "header": "a=;; b=2"
   },
-  "seconds": 25
+  "seconds": 31
  }
 ]

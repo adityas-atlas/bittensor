@@ -40,7 +40,7 @@ def test_free_incumbent_must_be_broken_or_beaten():
     assert total([slot], [Patch("a", "s", "alice", 0, 1, 10)], []) == {}
     assert total([slot], [Patch("a", "s", "alice", 0, 1, 9)], []) == {"alice": FIX_POOL * 6}
     broken = total([slot], [Patch("a", "s", "alice", 0, 1, 10)], [Break("incumbent:s", "bob", 1, 3)])
-    assert broken == {"alice": FIX_POOL * 5, "bob": BOUNTY}
+    assert broken == {"alice": FIX_POOL * 6, "bob": BOUNTY}
 
 
 def test_only_the_first_break_is_paid_and_waiting_earns_no_more():

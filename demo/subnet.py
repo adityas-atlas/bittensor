@@ -7,7 +7,8 @@ from bittensor.keyfiles import Keypair
 
 ENDPOINT = "ws://127.0.0.1:9944"
 FUNDS = 5_000 * 10**9
-BOND = 100
+BOND = 5  # alpha; must exceed one bounty, about 2.5 alpha at this round length
+STAKE = {"validator": 300 * 10**9, "miner": 100 * 10**9}  # light, or a new subnet's shallow pool runs dry
 
 
 def wallet(name):
@@ -64,7 +65,8 @@ async def create(client, validators, miners):
         hotkey = w.hotkey.ss58_address
         await send(sub.register_limit(netuid=netuid, hotkey=hotkey, limit_price=100 * 10**9), w)
         if name in validators or miners[name]:
-            await send(sub.add_stake(hotkey=hotkey, netuid=netuid, amount_staked=FUNDS // 3), w)
+            amount = STAKE["validator" if name in validators else "miner"]
+            await send(sub.add_stake(hotkey=hotkey, netuid=netuid, amount_staked=amount), w)
         if miners.get(name):
             # Lock from stake, not from TAO: the chain prices a direct purchase at the moving price,
             # which is still zero on a new subnet, and answers "Not enough liquidity".
