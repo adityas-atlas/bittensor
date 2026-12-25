@@ -12,9 +12,9 @@ STAKE = 300 * 10**9  # per validator; light, or a new subnet's shallow pool runs
 
 def wallet(name):
     """Development keys only: they are derived from a public phrase."""
-    cold = Keypair.create_from_uri("//Alice" if name == "owner" else f"//falsepass-{name}")
+    cold = Keypair.create_from_uri("//Alice" if name == "owner" else f"//antipode-{name}")
     return SimpleNamespace(coldkey=cold, coldkeypub=Keypair(ss58_address=cold.ss58_address),
-                           hotkey=Keypair.create_from_uri(f"//falsepass-{name}//hot"))
+                           hotkey=Keypair.create_from_uri(f"//antipode-{name}//hot"))
 
 
 def connect():

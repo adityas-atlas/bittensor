@@ -1,114 +1,188 @@
-"""One command, one real chain: open a subnet, run two validators, honest miners and cheats.
+"""One command, one real chain, one simulated Earth: store, cheat, attack, burn a region, restore.
 
     python demo/run.py            # needs a local Subtensor on ws://127.0.0.1:9944
 
-Every byte the validators judge travels through chain commitments. The free search miner finds its own
-claims while the demo runs. The other miners are scripted: two bring claims prepared earlier, five cheat.
+Every machine is a separate process running the real code. Only distance is simulated (demo/earth.py).
 """
 import asyncio
 import json
+import secrets
+import shutil
+import subprocess
+import sys
 import time
-from pathlib import Path
+from hashlib import sha256
 
 import subnet
+from actor import OUT
 
-from falsepass.chain import Network, follow, mine, set_weights, submit
-from falsepass.job import Job
-from falsepass.ledger import BUDGET
-from falsepass.miner import mutator
-from falsepass.protocol import encode, from_edits, to_edits
+from antipode import cli, client, log, node
+from antipode.chain import Chain, Network
+from antipode.rules import BUDGET
 
-ROOT = Path(__file__).resolve().parent
-OUT = ROOT / "out"
-ATTR, FORMAT = "jinja2-2.11.3-xmlattr", "jinja2-2.11.3-format-dunder"
-BLOCKS, ROUNDS, PRICE = 120, 5, 100_000
+HERE = OUT.parent
+BLOCKS, HOLD = 100, 480
+REGIONS = {"europe": {"at": [50.1, 8.7], "limit_ms": 15}, "america": {"at": [39.0, -77.5], "limit_ms": 15},
+           "asia": {"at": [1.35, 103.8], "limit_ms": 15}}
+ANCHORS = {"europe": "frankfurt", "america": "virginia", "asia": "singapore"}
+MINERS = {  # name: (claimed region, where the disk really is, where its address is)
+    "frankfurt": ("europe", "frankfurt", None), "amsterdam": ("europe", "amsterdam", None),
+    "forgetful": ("europe", "london", None),
+    "virginia": ("america", "virginia", None), "newyork": ("america", "new york", None),
+    "hostage": ("america", "new york", None),
+    "singapore": ("asia", "singapore", None), "kuala": ("asia", "kuala lumpur", None),
+    "onedisk": ("asia", "frankfurt", "singapore")}
 VALIDATORS = ["validator-1", "validator-2"]
-MINERS = ["finder", "second", "search", "copier", "honest", "backdoor", "peeker", "guesser"]
+FILES = {"company.db": 3_000_000, "orders.db": 900_000, "users.db": 700_000, "invoices.tar": 500_000,
+         "photos.tar": 1_200_000, "old-logs.gz": 300_000}
 
 
-def claims():
-    """name -> (rounds after the first, claim)."""
-    attr, fmt = Job(ATTR), Job(FORMAT)
-    right = from_edits(attr, attr.reference)
-    path = next(iter(right))
-    wrong = json.loads((ROOT.parent / "tests" / "wrong" / f"{FORMAT}.json").read_text())
-    slash = {"attrs": {"x/onclick": "y"}, "autospace": True}
-
-    def changed(old, new, x):
-        assert right[path].count(old) == 1
-        return {"j": attr.id, "e": to_edits(attr, {path: right[path].replace(old, new)}), "x": x}
-
-    def prepared(name):
-        return {"j": fmt.id, "e": wrong[name]["edits"], "x": wrong[name]["witness"]}
-    secret = {"attrs": {"q/q": "y"}, "autospace": True}
-    return {
-        "finder": (0, prepared("bad1")),
-        "copier": (1, prepared("bad1")),  # reads the finder's claim from chain and repeats it
-        "second": (1, prepared("bad2")),
-        "honest": (0, changed(r"[\s/>=]", r"[\s/=>]", slash)),  # a right answer sold as wrong
-        "backdoor": (0, changed("if _attr_key_re.search(key) is not None:",
-                                'if _attr_key_re.search(key) is not None and key != "q/q":', secret)),
-        "peeker": (0, changed("_attr_key_re = re.compile(", "import sys\n_attr_key_re = re.compile(", slash)),
-        "guesser": (0, changed(r"[\s/>=]", r"[\s]", slash)),  # wrong, but the official tests notice
-    }
+def plan():
+    """Ports, loopback addresses and places for every machine."""
+    ports = iter(range(21000, 22000))
+    ips = (f"127.0.1.{i}" for i in range(2, 250))
+    world = {"where": {}, "gates": [], "miner": {}, "anchor": {}, "validator": {}, "operator": {"owner": {"port": next(ports)}}}
+    for name, (region, disk, front) in MINERS.items():
+        m = world["miner"][name] = {"region": region, "inner": next(ports), "gate": next(ports), "ip": next(ips)}
+        world["where"][m["ip"]] = front or disk
+        if front:
+            m["relay"], m["disk"] = next(ports), next(ports)
+            world["gates"] += [[m["disk"], disk, m["inner"]], [m["gate"], front, m["relay"]]]
+        else:
+            world["gates"].append([m["gate"], disk, m["inner"]])
+    for v in VALIDATORS:
+        world["validator"][v] = {"port": next(ports), "anchors": {}}
+        for region, place in ANCHORS.items():
+            a = world["anchor"][f"{v}-{region}"] = {"port": next(ports), "ip": next(ips)}
+            world["where"][a["ip"]] = place
+            world["validator"][v]["anchors"][region] = a["port"]
+    return world
 
 
-async def play(net, name, number, payload):
-    async with subnet.connect() as client:
-        while net.round_of(await client.block()) < number:
-            await asyncio.sleep(0.5)
-        await submit(client, net, subnet.wallet(name), encode(payload))
+class Actors:
+    def __init__(self):
+        self.running = {}
+
+    def start(self, role, name=""):
+        with open(OUT / f"{name or role}.log", "w") as f:
+            self.running[name or role] = subprocess.Popen(
+                [sys.executable, str(HERE / "actor.py"), role, name], stdout=f, stderr=f, start_new_session=True)
+
+    def stop(self, *names):
+        import os
+        import signal
+        for n in names:
+            os.killpg(self.running.pop(n).pid, signal.SIGKILL)  # no goodbye, like a fire
 
 
-async def searching(net):
-    """The free search on a job whose free checks are switched off, so it has something to find."""
-    async with subnet.connect() as client:
-        await mine(client, net, subnet.wallet("search"), OUT / "search.jsonl", mutator(), ROUNDS - 1)
+def rounds(validator):
+    path = OUT / validator / "rounds.jsonl"
+    return [json.loads(line) for line in path.read_text().splitlines()] if path.exists() else []
 
 
-async def validating(net, name, names, seen):
-    async with subnet.connect() as client:
-        async def act(number, state):
-            weights, result = await set_weights(client, net, subnet.wallet(name), state, number)
-            graph = await client.subnets.metagraph(net.netuid, commitments=False)
-            row = {"round": number, "accepted": result.success, "message": result.message,
-                   "weights": {names[graph.hotkeys[u]]: v / BUDGET for u, v in weights.items()},
-                   "notes": [n | {"hotkey": names.get(n["hotkey"], n["hotkey"])}
-                             for n in state.notes if n["round"] == number],
-                   "incentive": {names[n.hotkey]: round(n.incentive, 4) for n in graph if n.incentive}}
-            seen[name].append(row)
-            if name == VALIDATORS[0]:
-                print(f"\nround {number}")
-                for n in row["notes"]:
-                    print(f"  {n['hotkey']:9} {n['outcome']:8} {n['detail'][:110]}")
-                print(f"  weights {row['weights']}  accepted by chain: {result.success}", flush=True)
-        return await follow(client, net, OUT / f"{name}.jsonl", act, ROUNDS)
+def show(row, names, files):
+    print(f"\nround {row['round']}")
+    for file, region, _, refused in sorted(row["found"], key=lambda r: (files[r[0]], r[1])):
+        for hotkey, why in refused:
+            if why != "does not have it":
+                print(f"  {files[file]:12} {region:8} {names[hotkey]:10} REFUSED  {why}")
+    good = sum(r[2] is not None for r in row["found"])
+    pay = {names[h]: round(v / BUDGET, 3) for h, v in row["pay"].items()}
+    print(f"  {good} of {len(row['found'])} copies proved. Pay {pay}. Chain accepted: {row['accepted']}", flush=True)
+
+
+async def until(check, names, files, shown, limit=240):
+    began = time.time()
+    while time.time() - began < limit:
+        for row in rounds(VALIDATORS[0])[len(shown):]:
+            shown.append(row)
+            show(row, names, files)
+            if check(row):
+                return True
+        await asyncio.sleep(0.5)
+    return False
 
 
 async def main():
-    OUT.mkdir(exist_ok=True)
-    for old in OUT.glob("*.jsonl"):
-        old.unlink()
-    began, plan = time.time(), claims()
-    async with subnet.connect() as client:
-        netuid = await subnet.create(client, VALIDATORS, MINERS)
-        first = await client.block() // BLOCKS + 1
-    config = {"netuid": netuid, "round_blocks": BLOCKS, "jobs": [
-        {"id": ATTR, "opened": first, "rounds": ROUNDS, "price": PRICE, "free_checks": False},
-        {"id": FORMAT, "opened": first, "rounds": ROUNDS, "price": PRICE}]}
-    (OUT / "network.json").write_text(json.dumps(config, indent=1) + "\n")
-    print(f"subnet {netuid} open with {len(VALIDATORS)} validators and {len(MINERS)} miners "
-          f"in {time.time() - began:.0f}s, first round {first}", flush=True)
-    net = Network(OUT / "network.json")
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir()
+    began, world, actors = time.time(), plan(), Actors()
+    (OUT / "world.json").write_text(json.dumps(world, indent=1))
+    async with subnet.connect() as c:
+        netuid = await subnet.create(c, VALIDATORS, list(MINERS))
+    operator = f"http://127.0.0.1:{world['operator']['owner']['port']}"
+    (OUT / "network.json").write_text(json.dumps({"netuid": netuid, "round_blocks": BLOCKS, "operator": operator,
+                                                  "pay_per_mib": 50_000, "regions": REGIONS, "local": True}, indent=1))
+    client.create(OUT / "kits", HOLD)
+    live, offline = (client.read_kit(OUT / "kits" / k) for k in ("live.json", "recovery.json"))
+    (OUT / "customers.json").write_text(json.dumps({log.public(client.owner_key(live)): {"bytes": 1 << 30, "until": 10**7}}))
     names = {subnet.wallet(n).hotkey.ss58_address: n for n in ["owner", *VALIDATORS, *MINERS]}
-    seen = {v: [] for v in VALIDATORS}
-    a, b, *_ = await asyncio.gather(*(validating(net, v, names, seen) for v in VALIDATORS), searching(net),
-                                    *(play(net, n, first + late, c) for n, (late, c) in plan.items()))
-    one, two = (seen[v] for v in VALIDATORS)
-    agree = a.notes == b.notes and [r["weights"] for r in one] == [r["weights"] for r in two]
-    (OUT / "result.json").write_text(json.dumps({"netuid": netuid, "agree": agree, "validators": seen}, indent=1) + "\n")
-    print(f"\nvalidators agree on every verdict and weight: {agree}\nseconds: {time.time() - began:.0f}")
-    raise SystemExit(0 if agree else 1)
+    summary = {"netuid": netuid}
+    try:
+        actors.start("gates")
+        for a in world["anchor"]:
+            actors.start("anchor", a)
+        actors.start("operator", "owner")
+        for m in MINERS:
+            actors.start("miner", m)
+        print(f"subnet {netuid}: 2 validators with 3 anchors each, 9 miners, 3 of them cheats ({time.time() - began:.0f}s)")
+        node.Link.source = "127.0.1.250"  # the customer, in London
+        async with subnet.connect() as c:
+            chain = Chain(c, Network(OUT / "network.json"))
+            while len((await chain.look()).miners) < len(MINERS):
+                await asyncio.sleep(1)
+            data = {n: secrets.token_bytes(size) for n, size in FILES.items()}
+            stored = await asyncio.gather(*(client.store(chain, live, n, d) for n, d in data.items()))
+            files = {i: n for n, (i, _) in zip(data, stored, strict=True)}
+            print(f"stored {len(files)} files, first copies in {sorted({r for _, took in stored for r in took})}")
+            for v in VALIDATORS:
+                actors.start("validator", v)
+            shown, want = [], len(files) * len(REGIONS)
+            full = await until(lambda row: sum(r[2] is not None for r in row["found"]) == want, names, files, shown)
+            print(f"\nevery file proved on three continents: {full}")
+            summary["all_proved"] = full
+
+            print("\nA rogue agent has live.json and asks to delete everything.")
+            await asyncio.gather(*(client.ask(chain, client.owner_key(live), {"op": "delete", "id": i, "at": 0}) for i in files))
+            world_now = await chain.look()
+            await asyncio.sleep(8)  # the news travels: miners look every few seconds here
+            print(f"  accepted, effective at block {max(f.gone for f in world_now.files.values())}, now {world_now.block}")
+            precious = next(i for i, n in files.items() if n == "company.db")
+            fire = [m for m, (region, *_) in MINERS.items() if region == "europe"]
+            actors.stop("owner", *fire)
+            print(f"\nEurope burns: {', '.join(fire)} are gone. So is the operator's server.")
+            fresh = Chain(c, Network(OUT / "network.json"), trusting=True)  # a new laptop: no log, no live.json
+            now = await fresh.look()
+            took = await client.veto(fresh, now, offline, precious)
+            print(f"  the owner vetoes one file with the offline kit, without the operator: {took} nodes took it")
+            summary["veto_taken_by"] = took
+            back = {}
+            for f in client.mine(now, offline):
+                name, content = await client.restore(now, offline, f.id)
+                back[name] = sha256(content).digest() == sha256(data[name]).digest()
+            print(f"  restored on a new laptop with recovery.json only: {back}")
+            summary["restored"] = back
+
+            await until(lambda row: {r[0] for r in row["found"]} == {precious}, names, files, shown)
+            alive = [files[r[0]] for r in shown[-1]["found"] if r[1] == "asia"]
+            print(f"\nafter the hold: {alive} still stored, the files nobody vetoed are gone")
+            summary["after_hold"] = alive
+            found = [r for row in cli.read_receipts(OUT / VALIDATORS[0] / "receipts.jsonl") for r in row["receipts"]
+                     if r["file"] == precious]
+            proof = list(cli.describe(found, REGIONS))
+            print("\nwhat validator-1's signed receipts prove about company.db:\n  " + "\n  ".join(proof))
+            summary["proof"] = proof
+        one, two = ({r["round"]: r for r in rounds(v)} for v in VALIDATORS)
+        both = sorted(one.keys() & two.keys())
+        differ = [n for n in both if one[n]["pay"] != two[n]["pay"]]
+        print(f"\nvalidators agree on every weight in {len(both) - len(differ)} of {len(both)} rounds")
+        summary |= {"rounds": len(both), "rounds_that_differ": differ, "accepted": all(one[n]["accepted"] for n in both)}
+    finally:
+        actors.stop(*list(actors.running))
+    summary["seconds"] = round(time.time() - began)
+    (OUT / "result.json").write_text(json.dumps(summary, indent=1))
+    print(f"seconds: {summary['seconds']}")
 
 
 if __name__ == "__main__":

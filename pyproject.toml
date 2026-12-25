@@ -1,29 +1,26 @@
 [project]
-name = "falsepass"
-version = "0.2.0"
-description = "Bittensor subnet that pays for proof that a coding task accepts a wrong answer"
-requires-python = "==3.13.*"
+name = "antipode"
+version = "0.3.0"
+description = "Bittensor subnet for backups that light proves are far apart and stolen credentials cannot erase"
+requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["bittensor>=11.3,<12"]
+dependencies = ["bittensor>=11.3,<12", "cryptography>=43"]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-xdist", "hypothesis", "ruff"]
+dev = ["pytest", "hypothesis", "ruff"]
 
 [project.scripts]
-falsepass = "falsepass.cli:main"
+antipode = "antipode.cli:main"
 
 [build-system]
 requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["falsepass"]
+packages = ["antipode"]
 
 [tool.ruff]
-line-length = 110
-
-[tool.ruff.lint.per-file-ignores]
-"jobs/*" = ["RUF012", "UP031", "SIM905"]
+line-length = 120
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
