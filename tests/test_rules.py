@@ -168,6 +168,9 @@ def test_a_living_file_is_dropped_only_when_someone_better_gives_it_back(tmp_pat
         assert not stores[second].ids()
         w.files = {}
         await keepers[first].look(w)
+        assert stores[first].ids()  # an audit of this round may still ask for it
+        keepers[first].round += 1
+        await keepers[first].look(w)
         assert not stores[first].ids()
         for s in servers.values():
             s.close()

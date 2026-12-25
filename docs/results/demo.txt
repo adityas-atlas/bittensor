@@ -1,74 +1,97 @@
-subnet 5: 2 validators with 3 anchors each, 9 miners, 3 of them cheats (15s)
+subnet 2: 2 validators with 3 anchors each, 9 miners, 3 of them cheats (15s)
 stored 6 files, first copies in ['america', 'asia', 'europe']
 
-round 34
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 149 ms
-  invoices.tar europe   forgetful  REFUSED  12 of 40 pieces wrong or missing
+round 1
+  invoices.tar europe   forgetful  REFUSED  piece 2 of 40 was wrong or missing
   old-logs.gz  america  hostage    REFUSED  answers questions but does not give the file back
+  old-logs.gz  europe   forgetful  REFUSED  piece 2 of 40 was wrong or missing
+  photos.tar   america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 152 ms
   users.db     america  hostage    REFUSED  answers questions but does not give the file back
-  14 of 18 copies proved. Pay {'virginia': 0.267, 'kuala': 0.076, 'singapore': 0.095, 'frankfurt': 0.234, 'amsterdam': 0.057}. Chain accepted: True
+  12 of 18 copies proved. Pay {'singapore': 0.2, 'amsterdam': 0.2, 'frankfurt': 0.15, 'virginia': 0.1, 'newyork': 0.15, 'kuala': 0.15}. Chain accepted: True
 
-round 35
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 150 ms
-  invoices.tar europe   forgetful  REFUSED  14 of 40 pieces wrong or missing
+round 2
+  invoices.tar europe   forgetful  REFUSED  piece 2 of 40 was wrong or missing
   old-logs.gz  america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 151 ms
   users.db     america  hostage    REFUSED  answers questions but does not give the file back
-  18 of 18 copies proved. Pay {'virginia': 0.315, 'kuala': 0.076, 'singapore': 0.239, 'frankfurt': 0.234, 'amsterdam': 0.081}. Chain accepted: True
+  18 of 18 copies proved. Pay {'virginia': 0.185, 'singapore': 0.222, 'frankfurt': 0.148, 'newyork': 0.148, 'amsterdam': 0.185, 'kuala': 0.111}. Chain accepted: True
 
 every file proved on three continents: True
 
 A rogue agent has live.json and asks to delete everything.
-  accepted, effective at block 4021, now 3543
+  accepted, effective at block 719, now 240
 
 Europe burns: frankfurt, amsterdam, forgetful are gone. So is the operator's server.
-operator unreachable, asking the miners for the file list: <urlopen error [Errno 111] Connection refused>
-the operator did not take the veto (<urlopen error [Errno 111] Connection refused>), the nodes will
+a source of the file list failed: URLError <urlopen error [Errno 111] Connection refused>
+refused a file list: the log is shorter than the chain says
+refused a file list: the log is shorter than the chain says
+a source of the file list failed: URLError <urlopen error [Errno 111] Connection refused>
+the operator did not take the veto (<urlopen error [Errno 111] Connection refused>). The nodes will. Send it again when the operator is back
   the owner vetoes one file with the offline kit, without the operator: 8 nodes took it
-  restored on a new laptop with recovery.json only: {'orders.db': True, 'users.db': True, 'photos.tar': True, 'company.db': True, 'old-logs.gz': True, 'invoices.tar': True}
+  restored on a new laptop with recovery.json only: {'invoices.tar': True, 'old-logs.gz': True, 'company.db': True, 'orders.db': True, 'photos.tar': True, 'users.db': True}
 
-round 36
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 152 ms
+round 3
+  invoices.tar europe   frankfurt  REFUSED  stalled too often this round
   old-logs.gz  america  hostage    REFUSED  answers questions but does not give the file back
+  old-logs.gz  europe   amsterdam  REFUSED  stalled too often this round
+  photos.tar   america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 152 ms
   users.db     america  hostage    REFUSED  answers questions but does not give the file back
-  12 of 18 copies proved. Pay {'virginia': 0.315, 'kuala': 0.076, 'singapore': 0.239}. Chain accepted: True
+  12 of 18 copies proved. Pay {'virginia': 0.25, 'singapore': 0.3, 'newyork': 0.2, 'kuala': 0.15}. Chain accepted: True
 
-round 37
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 152 ms
+round 4
+  invoices.tar europe   frankfurt  REFUSED  stalled too often this round
   old-logs.gz  america  hostage    REFUSED  answers questions but does not give the file back
+  old-logs.gz  europe   amsterdam  REFUSED  stalled too often this round
+  photos.tar   america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 151 ms
   users.db     america  hostage    REFUSED  answers questions but does not give the file back
-  12 of 18 copies proved. Pay {'virginia': 0.315, 'kuala': 0.076, 'singapore': 0.239}. Chain accepted: True
+  12 of 18 copies proved. Pay {'virginia': 0.25, 'singapore': 0.3, 'newyork': 0.2, 'kuala': 0.15}. Chain accepted: True
 
-round 38
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 150 ms
+round 5
+  invoices.tar europe   frankfurt  REFUSED  stalled too often this round
   old-logs.gz  america  hostage    REFUSED  answers questions but does not give the file back
+  old-logs.gz  europe   amsterdam  REFUSED  stalled too often this round
+  photos.tar   america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 153 ms
   users.db     america  hostage    REFUSED  answers questions but does not give the file back
-  12 of 18 copies proved. Pay {'virginia': 0.315, 'kuala': 0.076, 'singapore': 0.239}. Chain accepted: True
+  12 of 18 copies proved. Pay {'virginia': 0.25, 'singapore': 0.3, 'newyork': 0.2, 'kuala': 0.15}. Chain accepted: True
 
-round 39
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 152 ms
+round 6
+  invoices.tar europe   frankfurt  REFUSED  stalled too often this round
   old-logs.gz  america  hostage    REFUSED  answers questions but does not give the file back
+  old-logs.gz  europe   amsterdam  REFUSED  stalled too often this round
+  photos.tar   america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 151 ms
   users.db     america  hostage    REFUSED  answers questions but does not give the file back
-  12 of 18 copies proved. Pay {'virginia': 0.315, 'kuala': 0.076, 'singapore': 0.239}. Chain accepted: True
+  12 of 18 copies proved. Pay {'virginia': 0.25, 'singapore': 0.3, 'newyork': 0.2, 'kuala': 0.15}. Chain accepted: True
 
-round 40
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 151 ms
+round 7
+  invoices.tar europe   frankfurt  REFUSED  stalled too often this round
   old-logs.gz  america  hostage    REFUSED  answers questions but does not give the file back
+  old-logs.gz  europe   amsterdam  REFUSED  stalled too often this round
+  photos.tar   america  hostage    REFUSED  answers questions but does not give the file back
+  photos.tar   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 152 ms
   users.db     america  hostage    REFUSED  answers questions but does not give the file back
-  12 of 18 copies proved. Pay {'virginia': 0.315, 'kuala': 0.076, 'singapore': 0.239}. Chain accepted: True
+  12 of 18 copies proved. Pay {'virginia': 0.25, 'singapore': 0.3, 'newyork': 0.2, 'kuala': 0.15}. Chain accepted: True
 
-round 41
-  company.db   asia     onedisk    REFUSED  40 of 40 answers over 15 ms, fastest 152 ms
-  2 of 3 copies proved. Pay {'virginia': 0.143, 'singapore': 0.143}. Chain accepted: True
+round 8
+  2 of 3 copies proved. Pay {'newyork': 0.15, 'kuala': 0.15}. Chain accepted: True
 
 after the hold: ['company.db'] still stored, the files nobody vetoed are gone
+a source of the file list failed: URLError <urlopen error [Errno 111] Connection refused>
+a source of the file list failed: URLError <urlopen error [Errno 111] Connection refused>
+  and it still restores: True
 
-what validator-1's signed receipts prove about company.db:
-  america: 320 of 320 random pieces arrived within 7.3 ms. At least 98.6% of a copy is within 1094 km (99% confidence).
-  asia: 280 of 280 random pieces arrived within 8.2 ms. At least 98.4% of a copy is within 1230 km (99% confidence).
-  europe: 80 of 80 random pieces arrived within 4.2 ms. At least 94.4% of a copy is within 622 km (99% confidence).
-  america and asia: two separate copies, at least 9636 km apart.
-  america and europe: two separate copies, at least 4553 km apart.
-  asia and europe: two separate copies, at least 7332 km apart.
+what validator-1's signed receipt of round 2 proves about company.db:
+  america: 40 of 40 random pieces arrived within 9.1 ms. At least 84.6% of a copy is within 1362 km (99% confidence).
+  asia: 40 of 40 random pieces arrived within 10.4 ms. At least 84.6% of a copy is within 1552 km (99% confidence).
+  europe: 40 of 40 random pieces arrived within 11.3 ms. At least 84.6% of a copy is within 1696 km (99% confidence).
+  america and asia: two separate copies, at least 9046 km apart.
+  america and europe: two separate copies, at least 3212 km apart.
+  asia and europe: two separate copies, at least 5936 km apart.
 
 validators agree on every weight in 8 of 8 rounds
-seconds: 266
+seconds: 252

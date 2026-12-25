@@ -67,7 +67,7 @@ class Keeper:
     def __init__(self, folder, hotkey, net):
         self.folder, self.hotkey, self.net = Path(folder), hotkey, net
         self.store, self.report = node.Store(folder), lambda *_: None
-        self.round, self.failing, self.until = 0, {}, {}
+        self.round, self.failing, self.until, self.ended = 0, {}, {}, {}
 
     def hear(self, reports, now):
         """Count, per file and miner, for how many rounds in a row most of the active stake refused it. The round
@@ -120,7 +120,12 @@ class Keeper:
                 self.report("copied", file.id)
         for file_id in have - {f.id for f in mine}:
             file = world.files.get(file_id)
-            if not file or await self._others_have(file, world, me.region):
+            if not file:  # its time is over, but the audit of this round may still be on its way
+                over = self.ended.setdefault(file_id, self.round) < self.round
+            else:
+                over = await self._others_have(file, world, me.region)
+            if over:
+                self.ended.pop(file_id, None)
                 self.store.drop(bytes.fromhex(file_id))
                 self.report("dropped", file_id)
 

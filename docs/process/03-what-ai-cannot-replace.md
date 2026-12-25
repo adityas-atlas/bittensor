@@ -78,6 +78,8 @@ Then a hostile review of the code reproduced twelve faults, five of them critica
 - **A hacked operator could date a deletion a month back** and skip the hold.
 - **One malformed file stopped every validator.**
 
+The demo on the repaired code then showed two more small faults, also fixed: miners deleted a file while its last audit was still running, and an uploader kept waiting for a miner that refused.
+
 The first demo passed with all twelve faults inside. A demo shows that the story works, not that the product does.
 
 ## 7. What would prove this wrong

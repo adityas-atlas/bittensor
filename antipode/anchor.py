@@ -8,7 +8,7 @@ import time
 from bittensor.keyfiles import Keypair
 
 from . import proof
-from .node import ASK, CHUNK, GONE, HELLO, Link, chunk, greeting
+from .node import ASK, CHUNK, GONE, HELLO, Link, Missing, chunk, greeting
 
 ASKS = 40
 DEADLINE = 10  # seconds for one file. A miner that stalls must not hold up the others
@@ -44,6 +44,8 @@ async def measure(address, hotkey, file_id, size, root, asks=ASKS):
                 link.timeout = DEADLINE
                 if await chunk(link, file_id, size, root, secrets.randbelow(-(-size // CHUNK))):
                     result["restore"] = since(start)
+    except Missing:
+        pass
     except (*GONE, ValueError):
         result["stuck"] = True
     result["ms"] += [None] * (asks - len(result["ms"]))

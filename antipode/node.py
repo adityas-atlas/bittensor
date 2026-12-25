@@ -184,11 +184,15 @@ class Link:
 GONE = (OSError, TimeoutError, asyncio.IncompleteReadError)  # what a dead or lying node can cause
 
 
+class Missing(ConnectionError):
+    """The node answered: I do not have it."""
+
+
 async def chunk(link, file_id, size, root, number):
-    """One verified chunk, or None if it is damaged. Raises ConnectionError if this node does not have the file."""
+    """One verified chunk, or None if it is damaged. Raises Missing if this node does not have the file."""
     length = min(CHUNK, size - number * CHUNK)
     if not (body := await link.call(FETCH, file_id, number)):
-        raise ConnectionError("does not have it")
+        raise Missing
     content, path = proof.split(body, length)
     if len(content) != length:
         return None

@@ -103,6 +103,20 @@ def test_a_disk_far_away_does_not_pass(tmp_path):
     asyncio.run(main())
 
 
+def test_a_hostage_taker_is_refused_and_not_called_slow(tmp_path):
+    class Hostage(Store):
+        def answer(self, file_id, index, level=0):
+            return b"" if level else super().answer(file_id, index)
+
+    async def main():
+        store = Hostage(tmp_path)
+        store.put(ID, DATA, ROOT)
+        async with await serve(store, WANTED, "127.0.0.1", 0, key=HOTKEY) as s:
+            seen = await audit(at(s))
+            assert "does not give" in rules.verdict(seen, 100) and not seen["stuck"]
+    asyncio.run(main())
+
+
 def test_a_stalling_miner_costs_little_time(monkeypatch):
     monkeypatch.setattr(anchor, "DEADLINE", 0.5)
 

@@ -27,17 +27,17 @@ Nine miners and two validators with three anchors each, every one a separate pro
 | What happened | Result |
 |---|---|
 | Six files stored, three regions each | 18 of 18 copies proved in round two |
-| Cheat: one disk in Frankfurt sold as a copy in Singapore, through a relay | refused, fastest answer 149 ms |
-| Cheat: quietly dropped a third of the data | refused, 12 of 40 pieces wrong |
+| Cheat: one disk in Frankfurt sold as a copy in Singapore, through a relay | refused, fastest answer 150 ms, limit 15 |
+| Cheat: quietly dropped a third of the data | refused at the first missing piece |
 | Cheat: proves the data but will not give it back | refused by the restore drill |
 | A rogue agent with the live key deletes everything | accepted, and waits for the hold |
 | Every European miner **and the operator's server** destroyed | |
 | The owner cancels one deletion with the offline kit | taken directly by all 8 surviving nodes |
 | A new laptop restores all six files with only the offline kit | all six identical |
-| The hold ends | the protected file lives on, the rest are gone |
+| The hold ends | the protected file lives on and still restores, the rest are gone |
 | Validators | same weights in every round, all accepted by the chain |
 
-What the receipts prove about `company.db`: America and Europe at least 4,553 km apart, America and Asia 9,636 km.
+What one signed receipt proves about `company.db`: the copies in America and Europe are at least 3,212 km apart, America and Asia 9,046 km.
 
 ## How it works
 
