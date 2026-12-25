@@ -1,0 +1,7 @@
+bittensor<12,>=11.3
+
+[dev]
+pytest
+pytest-xdist
+hypothesis
+ruff

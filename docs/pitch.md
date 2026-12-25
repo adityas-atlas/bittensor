@@ -12,7 +12,7 @@ EU Cyber Resilience Act reporting duties [apply since 11 September 2026, and the
 HeroDevs [raised 125 million dollars](https://www.securityweek.com/herodevs-raises-125-million-to-secure-deprecated-oss/) selling supported builds of end-of-life open source. [TuxCare sells patched Python libraries](https://docs.tuxcare.com/els-for-libraries/python-libraries/). Both ask you to trust their engineers. Graft gives you a patch and a replayable record of who failed to break it.
 
 ## Why Bittensor
-Our fuzzer caught 21 of 40 bad patches. The misses need different reasoning, not more compute. One vendor has one way of looking. An open market pays anyone who looks differently, and pays only when code proves them right.
+Our fuzzer caught 21 of 40 bad patches. A second breaker that reads code caught all 40, including the 19 the fuzzer missed. The difference was a different way of looking, not more compute. One vendor has one way of looking. An open market pays anyone who looks differently, and pays only when code proves them right.
 
 ## First customer
 A platform or security team at a company with 50 to 500 engineers, running Python services it cannot upgrade this quarter, with an audit coming.

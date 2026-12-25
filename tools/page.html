@@ -51,7 +51,8 @@ pre{background:var(--panel);border:1px solid var(--line);padding:14px;overflow-x
 <div class="scroll"><table class="gate"><thead><tr><th>Advisory slot</th><th>Hunks that apply</th><th>Free backport</th><th>Evidence</th></tr></thead><tbody>{{GATE}}</tbody></table></div>
 
 <h2>How much is "survived" worth?</h2>
-<p>We measured it. An AI agent that had not read the fuzzer wrote known-good and known-bad patches for every slot. The fuzzer broke <strong>{{BAD}}</strong> known-bad patches (95% interval {{RANGE}}) and falsely broke <strong>{{GOOD}}</strong> known-good ones. A random fuzzer misses about half. That is why Graft pays many different breakers, plants controls to keep measuring them, and never prints the word "secure".</p>
+<p>We measured it. An AI agent that had not read the fuzzer wrote known-good and known-bad patches for every slot. The fuzzer broke <strong>{{BAD}}</strong> known-bad patches (95% interval {{RANGE}}) and falsely broke <strong>{{GOOD}}</strong> known-good ones. Then a second breaker, a language model that reads the code, got the same patches shuffled and unlabelled. It broke <strong>{{READER}}</strong> and falsely broke {{READER_GOOD}}.</p>
+<p>Breakers differ, so Graft pays many of them, plants controls to keep measuring them, and never prints the word "secure".</p>
 
 <h2>Check it yourself</h2>
 <pre>graft replay docs/results/localnet-evidence.jsonl --network docs/results/localnet-network.json</pre>

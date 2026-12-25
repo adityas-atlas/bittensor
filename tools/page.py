@@ -77,6 +77,10 @@ def main():
     fixed = next(iter(run(slot, slot.fixed, [witness])[0].items()))
     fair = [r for r in gate if not r["slot"].startswith(MULTI_RELEASE)]
     failed = sum(r["incumbent"] != "survived" for r in gate)
+    reader = json.loads((RESULTS / "reasoning-breaker.json").read_text())
+
+    def broken(rows):
+        return f"{sum(r['verdict'] is not None for r in rows)} of {len(rows)}"
     bad, good = cal["known_bad"], cal["known_good"]
     low, high = (round(100 * x) for x in bad["interval_95"])
     values = {
@@ -86,6 +90,8 @@ def main():
         "FIXED": escape("raises " + fixed[1] if fixed[0] == "raise" else fixed[1]),
         "BAD": f"{bad['broken']} of {bad['of']}", "RANGE": f"{low} to {high}%",
         "GOOD": f"{good['broken']} of {good['of']}", "NETUID": live["netuid"],
+        "READER": broken([r for r in reader if r["patch"] != "good"]),
+        "READER_GOOD": broken([r for r in reader if r["patch"] == "good"]),
         "AGREE": "agreed on every verdict and every weight" if live["agree"] else "DISAGREED",
     }
     template = (ROOT / "tools" / "page.html").read_text()

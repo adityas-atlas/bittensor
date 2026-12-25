@@ -21,9 +21,10 @@ Seven miners and two validators on a private Subtensor network built from the of
 |---|---|
 | Does the free alternative already work? We applied the upstream diff automatically, then reduced it | Failed on **8 of 13** advisories. Three slots bundle fixes from several releases, which handicaps a single diff; without them, **5 of 10** |
 | How often does the reference fuzzer catch a bad patch? | **21 of 40** (95% interval 37 to 67%), 2,000 inputs each |
-| Does it wrongly break good patches? | **0 of 13** (95% interval 0 to 23%) |
+| How often does a different kind of breaker, a language model that reads the code? | **40 of 40** (interval 91 to 100%), including all 19 the fuzzer missed |
+| Does either wrongly break good patches? | **0 of 13** each (interval 0 to 23%) |
 
-The calibration patches were written by an AI agent told not to read the fuzzer. A fuzzer that misses half is a floor, not a product, and that is the argument for a market of breakers. We print "survived N attempts" and never "secure". Data: [gate.json](docs/results/gate.json), [calibration.json](docs/results/calibration.json).
+The calibration patches were written by an AI agent told not to read the fuzzer. The second breaker was another AI agent given all 53 patches shuffled and unlabelled, at most about 40 tries each; every break was rerun by the judge. It could read the public official fix, and it was one run by a model of the same family as the author, so expect less on harder targets. The lesson is that breakers differ, and that is the argument for a market of them. We print "survived N attempts" and never "secure". Data: [gate.json](docs/results/gate.json), [calibration.json](docs/results/calibration.json), [reasoning-breaker.json](docs/results/reasoning-breaker.json).
 
 ## How it works
 
@@ -102,6 +103,8 @@ Testnet: [docs/guides/testnet.md](docs/guides/testnet.md).
 - Validators should run the same Python minor version. The sandbox and the signing key currently share a host.
 - Controls are chosen by the operator, who could leak them.
 - Weight commit-reveal is off in the local demo because that machine cannot reach drand.
+- Collateral damage is only detected where the old and official fixed releases agree. Behaviour that upstream changed for other reasons is not checked.
+- The mistune 0.7.4 wheel ships a stale 0.7.3 package that shadows its own module, so that slot tests what users really import and not the advertised source.
 - Pure-Python packages only.
 
 ## Prior work
