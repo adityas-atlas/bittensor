@@ -4,11 +4,11 @@ import json
 import random
 import subprocess
 import tempfile
-from functools import cache
+from functools import lru_cache
 from itertools import combinations
 from pathlib import Path
 
-from .judge import Rejected, built, check_break, check_fix, classify, inspect_patch
+from .judge import BREAKS, Rejected, built, check_break, check_fix, classify, inspect_patch
 from .sandbox import run
 from .slot import fetch
 
@@ -49,7 +49,7 @@ def transplant(slot, chosen):
     return files, applied
 
 
-@cache
+@lru_cache(maxsize=256)
 def _trusted(slot, text):
     """Both trusted releases on one batch. They never change, so reduction must not rerun them."""
     inputs = json.loads(text)
@@ -157,9 +157,9 @@ def fuzz(slot, files, seed=0, budget=4000, known=(), batch=400):
             tried += len(inputs)
             rows = zip(inputs, *(run(slot, t, inputs, cpu=20) for t in (slot.old, tree, slot.fixed)), strict=True)
             for x, old, patched, fixed in rows:
-                if classify(slot, x, old, patched, fixed) in ("hole-open", "collateral"):
+                if classify(slot, x, old, patched, fixed) in BREAKS:
                     verdict = check_break(slot, tree, x)
-                    if verdict in ("hole-open", "collateral"):
+                    if verdict in BREAKS:
                         return x, verdict, tried
     return None, None, tried
 

@@ -1,12 +1,13 @@
 """Who gets paid. A pure function of public evidence, so anyone can recompute every weight."""
 from dataclasses import dataclass
+from itertools import pairwise
 
 BUDGET = 1_000_000  # integer units shared out each round
 FIX_POOL = 800_000
 BREAK_POOL = BUDGET - FIX_POOL
 BOUNTY = 50_000
 HOLD = 3  # rounds a champion's credit waits, and the window in which controls must be revealed
-UNDERCUT = (9, 10)  # a patch must cost at most 9/10 of an unbroken free incumbent
+UNDERCUT = (9, 10)  # a patch must cost at most 9/10 of the patch or free incumbent it improves on
 
 
 @dataclass(frozen=True)
@@ -43,7 +44,7 @@ def settle(slots, patches, breaks, controls, now):
     by_id = {p.id: p for p in patches}
     superseded = {}  # one hotkey backs one patch, so one bond never covers two bounties
     for p in patches:
-        later = [q.round for q in patches if q.hotkey == p.hotkey and (q.round, q.order, q.id) > (p.round, p.order, p.id)]
+        later = [q.round for q in patches if q.hotkey == p.hotkey and (q.round, q.order) > (p.round, p.order)]
         if later:
             superseded[p.id] = min(later)
 
@@ -64,20 +65,31 @@ def settle(slots, patches, breaks, controls, now):
         return (p.round <= r and superseded.get(p.id, r + 1) > r and barred.get(p.hotkey, r + 1) > r
                 and (p.id not in first or first[p.id].round > r))
 
-    def champion(slot, r):
+    def shares(slot, r):
+        """Pay each patch for the cost it removed. The first author keeps whatever nobody improved on.
+
+        Shares telescope, so shaving a copied patch in many small steps earns no more than in one.
+        """
         beaten = first.get("incumbent:" + slot.id)
         ceiling = None if slot.incumbent_cost is None or (beaten and beaten.round <= r) else slot.incumbent_cost
-        options = [p for p in patches if p.slot == slot.id and p.id not in controls and stands(p, r)
-                   and (ceiling is None or p.cost * UNDERCUT[1] <= ceiling * UNDERCUT[0])]
-        return min(options, key=lambda p: (p.cost, p.round, p.order, p.id), default=None)
+        line = []
+        for p in sorted(patches, key=lambda p: (p.round, p.order, p.hotkey)):
+            limit = line[-1].cost if line else ceiling
+            if (p.slot == slot.id and p.id not in controls and stands(p, r)
+                    and (limit is None or p.cost * UNDERCUT[1] <= limit * UNDERCUT[0])):
+                line.append(p)
+        saved = [before.cost - after.cost for before, after in pairwise(line)]
+        return list(zip(line, [line[-1].cost, *saved] if line else [], strict=True))
 
     pay = {}
     earned = now - HOLD
     live = [s for s in slots if s.opened <= earned < s.opened + s.rounds]
     for slot in live:
-        best = champion(slot, earned)
-        if best and stands(best, now):
-            pay[best.hotkey] = pay.get(best.hotkey, 0) + FIX_POOL // len(live)
+        parts = shares(slot, earned)
+        whole = sum(part for _, part in parts)
+        for p, part in parts:
+            if stands(p, now):
+                pay[p.hotkey] = pay.get(p.hotkey, 0) + FIX_POOL // len(live) * part // whole
 
     due = [b for b in first.values() if b.round == now and barred.get(b.hotkey, now + 1) > now]
     each = min(BOUNTY, BREAK_POOL // len(due)) if due else 0

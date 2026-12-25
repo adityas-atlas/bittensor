@@ -53,7 +53,7 @@ flowchart LR
 | Collateral damage | old and fixed agree, patched differs | patch broken |
 | Upstream hole | the predicate fails on the official fix too | not paid |
 
-- **80%** of each round pays the cheapest standing patch per slot, held for three rounds and burned if it breaks. **20%** pays breaks.
+- **80%** of each round pays standing patches: the first author, then each improver for the share of cost they removed. Credit is held for three rounds and burned if the patch breaks. **20%** pays breaks.
 - Patches travel fully on chain, compressed, usually in one 512-byte commitment. There are no miner servers, so validators never fetch a miner's URL.
 - All state is a pure function of public bytes. `graft replay` recomputes every verdict and payment.
 
@@ -87,7 +87,11 @@ Testnet: [docs/guides/testnet.md](docs/guides/testnet.md).
 | Attack | Answer | Tested |
 |---|---|---|
 | Submit a bad patch, break it from a second key | Bond at least equal to the bounty, author barred, one bond never covers two bounties | property test, live chain |
-| Copy the winner | Ties go to the earlier commitment | live chain |
+| Copy the winner | An equal patch earns nothing | live chain |
+| Copy the winner and shave a line | The improver earns only the share of cost removed, and many small steps earn no more than one | unit test |
+| Hide code with encodings, carriage returns or long lines | Cost is measured on the parsed program, disguised source is refused | unit test |
+| Answer randomly so no break repeats | Instability counts as a break | unit test |
+| Forge results, flood logs, burn CPU | Output is checked as hostile, work per round is capped | unit test |
 | Steal a break or patch from the mempool | Commit then reveal, commitment bound to the hotkey | unit test |
 | Smuggle code in a patch | Only existing `.py` files, new capabilities refused, authored lines cost five times more | live chain |
 | Return nothing, "fixing" the bug by removing the feature | Differential check against the old release | unit test |
@@ -102,6 +106,7 @@ Testnet: [docs/guides/testnet.md](docs/guides/testnet.md).
 - Break inputs are public once revealed. The reference miner never submits an input that breaks the official fix, but the protocol cannot stop someone else from doing so.
 - Validators should run the same Python minor version. The sandbox and the signing key currently share a host.
 - Controls are chosen by the operator, who could leak them.
+- CPU limits depend on hardware, so a patch tuned to the edge could split validators.
 - Weight commit-reveal is off in the local demo because that machine cannot reach drand.
 - Collateral damage is only detected where the old and official fixed releases agree. Behaviour that upstream changed for other reasons is not checked.
 - The mistune 0.7.4 wheel ships a stale 0.7.3 package that shadows its own module, so that slot tests what users really import and not the advertised source.

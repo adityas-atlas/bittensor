@@ -29,9 +29,10 @@ def test_broken_champion_loses_held_credit_and_is_barred_everywhere():
     assert total([SLOT], [bad, later], [Break("p", "bob", 2, 5)]) == {"bob": BOUNTY}
 
 
-def test_smaller_surviving_patch_takes_over():
+def test_smaller_patch_earns_the_cost_it_removed():
     a, b = Patch("a", "s", "alice", 0, 1, 10), Patch("b", "s", "bob", 2, 5, 7)
-    assert total([SLOT], [a, b], []) == {"alice": FIX_POOL * 2, "bob": FIX_POOL * 4}
+    assert total([SLOT], [a, b], []) == {"alice": FIX_POOL * 2 + FIX_POOL * 7 // 10 * 4,
+                                               "bob": FIX_POOL * 3 // 10 * 4}
 
 
 def test_free_incumbent_must_be_broken_or_beaten():

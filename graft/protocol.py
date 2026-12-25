@@ -11,12 +11,14 @@ import zlib
 from dataclasses import dataclass, field
 
 from . import ledger
-from .judge import Rejected, built, check_break, check_fix
+from .judge import BREAKS, Rejected, built, check_break, check_fix
 
 CHUNK = 500
 CHUNKS = 8
 MAX_PLAIN = 64 * 1024
 MAX_BREAKS = 8
+MAX_TRIALS = 32  # distinct inputs judged per slot and round, shared fairly between breakers
+MAX_STANDING = 8  # per slot; worst case 32 inputs x 8 patches x 3 runs x 3 CPU seconds, about 40 minutes
 
 
 def encode(payload):
@@ -118,7 +120,7 @@ class State:
     def play(self, number, submissions):
         """Apply one round: controls are opened, then breaks land, then new patches meet the gate."""
         opened = []
-        for s in sorted(submissions, key=lambda s: (s.order, s.id)):
+        for s in sorted(submissions, key=lambda s: (s.order, s.hotkey)):
             try:
                 payload = decode(s.parts)
                 kind = payload.get("k")
@@ -127,14 +129,20 @@ class State:
                 opened.append((s, kind, payload))
             except ValueError as e:
                 self._note(s, "refused", str(e))
-        targets = self.standing(number)
-        for wanted, act in (("control", self._control), ("break", self._break), ("fix", self._fix)):
-            for s, kind, payload in opened:
-                if kind == wanted:
-                    try:
-                        act(s, payload, targets)
-                    except (Rejected, ValueError) as e:
-                        self._note(s, "refused", str(e))
+        attempts = {}
+        self._each(opened, "control", self._control)
+        self._each(opened, "break", lambda s, payload: self._attempt(s, payload, attempts))
+        for slot_id, tries in attempts.items():
+            self._judge(self.slots[slot_id], tries, self.standing(number))
+        self._each(opened, "fix", self._fix)
+
+    def _each(self, opened, wanted, act):
+        for s, kind, payload in opened:
+            if kind == wanted:
+                try:
+                    act(s, payload)
+                except (Rejected, ValueError) as e:
+                    self._note(s, "refused", str(e))
 
     def weights(self, number):
         return ledger.settle(self.terms, self.patches, self.breaks, self.controls, number)
@@ -144,7 +152,7 @@ class State:
 
     def standing(self, number):
         broken = {b.target for b in self.breaks}
-        newest = {p.hotkey: p.id for p in sorted(self.patches, key=lambda p: (p.round, p.order, p.id))}
+        newest = {p.hotkey: p.id for p in sorted(self.patches, key=lambda p: (p.round, p.order))}
         out = {p.id: self.files[p.id][:2] for p in self.patches
                if p.id not in broken and newest[p.hotkey] == p.id and p.round < number}
         out |= {"incumbent:" + k: (k, f) for k, f in self.incumbents.items() if "incumbent:" + k not in broken}
@@ -156,47 +164,63 @@ class State:
             raise Rejected("slot is not open")
         return self.slots[term.id]
 
-    def _control(self, s, payload, _targets):
+    def _control(self, s, payload):
         if s.hotkey != self.operator:
             raise Rejected("only the operator can open a control")
-        for patch_id, secret in list(payload.get("o", []))[:64]:
+        pairs = payload.get("o")
+        if not isinstance(pairs, list) or not all(isinstance(p, list) and len(p) == 2 for p in pairs):
+            raise Rejected("malformed control opening")
+        for patch_id, secret in pairs[:64]:
             patch = next((p for p in self.patches if p.id == patch_id), None)
             if patch and s.round <= patch.round + ledger.HOLD and self.files[patch_id][2] == seal(str(secret)):
                 self.controls.add(patch_id)
                 self._note(s, "control opened", patch_id)
 
-    def _break(self, s, payload, targets):
+    def _attempt(self, s, payload, attempts):
         slot = self._slot(payload, s.round)
         inputs = payload.get("x")
         if not isinstance(inputs, list) or not 0 < len(inputs) <= MAX_BREAKS:
             raise Rejected(f"send 1 to {MAX_BREAKS} inputs")
-        won = False
-        for target, (slot_id, files) in list(targets.items()):
+        attempts.setdefault(slot.id, []).append((s, [x for x in inputs if slot.valid(x)]))
+
+    def _judge(self, slot, tries, targets):
+        """Every breaker's first input, then every second one, so nobody can crowd the others out."""
+        queue, seen = [], set()
+        for rank in range(MAX_BREAKS):
+            for s, inputs in tries:
+                key = json.dumps(inputs[rank]) if rank < len(inputs) else None
+                if key and key not in seen:
+                    seen.add(key)
+                    queue.append((s, inputs[rank]))
+        queue = queue[:MAX_TRIALS]
+        # Claims are settled by commitment order, whatever the rank of the input inside a submission.
+        queue.sort(key=lambda q: (q[0].order, q[0].hotkey))
+        won = set()
+        for target, (slot_id, files) in targets.items():
             if slot_id != slot.id:
                 continue
             with built(slot, files) as tree:
-                for x in inputs:
+                for s, x in queue:  # one process per input, so a patch cannot recognise a batch
                     verdict = check_break(slot, tree, x)
-                    if verdict in ("hole-open", "collateral"):
+                    if verdict in BREAKS:
                         self.breaks.append(ledger.Break(target, s.hotkey, s.round, s.order))
                         self.inputs.setdefault(slot.id, [])
                         if x not in self.inputs[slot.id]:
                             self.inputs[slot.id].append(x)
                         self._note(s, verdict, f"{target} by {json.dumps(x)}")
-                        del targets[target]
-                        won = True
+                        won.add(s.hotkey)
                         break
-                    if verdict == "upstream-hole":
-                        # Never echo the input: it may be an unpublished vulnerability.
-                        self._note(s, verdict, "withheld for responsible disclosure")
-        if not won:
-            self.failed_breaks.setdefault(slot.id, []).append(s.hotkey)
-            self._note(s, "no break", slot.id)
+        for s, _ in tries:
+            if s.hotkey not in won:
+                self.failed_breaks.setdefault(slot.id, []).append(s.hotkey)
+                self._note(s, "no break", slot.id)
 
-    def _fix(self, s, payload, _targets):
+    def _fix(self, s, payload):
         slot = self._slot(payload, s.round)
         if not s.bonded:
             raise Rejected("hotkey does not hold the required locked collateral")
+        if sum(slot_id == slot.id for slot_id, _ in self.standing(s.round + 1).values()) >= MAX_STANDING:
+            raise Rejected("slot already has its maximum of standing patches")
         files = from_edits(slot, payload.get("e"))
         info = check_fix(slot, files, self.inputs.get(slot.id, []))
         self.files[s.id] = (slot.id, files, str(payload.get("z")), info)

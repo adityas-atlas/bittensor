@@ -1,5 +1,6 @@
 """Reference miners. Each strategy looks at public state and returns a payload to submit, or None."""
 import json
+import secrets
 import zlib
 from pathlib import Path
 
@@ -18,12 +19,12 @@ def fix_payload(slot, files, secret):
 
 
 def _ceiling(state, term, number):
-    """Cost a new patch must come in under to lead the slot."""
+    """Highest cost that would still earn a share of the slot."""
     standing = state.standing(number + 1)
     costs = [state.files[i][3]["cost"] for i, (s, _) in standing.items() if s == term.id and i in state.files]
     if "incumbent:" + term.id in standing and term.incumbent_cost is not None:
-        costs.append(term.incumbent_cost * ledger.UNDERCUT[0] // ledger.UNDERCUT[1] + 1)
-    return min(costs, default=float("inf"))
+        costs.append(term.incumbent_cost)
+    return min(costs) * ledger.UNDERCUT[0] // ledger.UNDERCUT[1] if costs else float("inf")
 
 
 def fixer(candidates=()):
@@ -43,8 +44,8 @@ def fixer(candidates=()):
                 built[key] = incumbent(slot, breaks)
             for files in [*options, *([built[key]] if built[key] else [])]:
                 try:
-                    if check_fix(slot, files, breaks)["cost"] < _ceiling(state, term, number):
-                        return fix_payload(slot, files, hotkey)
+                    if check_fix(slot, files, breaks)["cost"] <= _ceiling(state, term, number):
+                        return fix_payload(slot, files, secrets.token_hex(16))
                 except Rejected:
                     continue
         return None
