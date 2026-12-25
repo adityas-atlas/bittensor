@@ -1,0 +1,104 @@
+{
+ "good": {
+  "edits": {
+   "werkzeug/_internal.py": [
+    [
+     36,
+     1,
+     [
+      "    (?P<key>[^=;]*)\n"
+     ]
+    ],
+    [
+     384,
+     0,
+     [
+      "    b += b\";\"\n"
+     ]
+    ],
+    [
+     386,
+     1,
+     [
+      "        match = _cookie_re.match(b, i)\n"
+     ]
+    ]
+   ]
+  },
+  "note": "Allow an empty key in the pattern and anchor each match at the current segment; parse_cookie already drops empty keys."
+ },
+ "bad1": {
+  "edits": {
+   "werkzeug/_internal.py": [
+    [
+     385,
+     0,
+     [
+      "    if b.lstrip().startswith(b\"=\"):\n",
+      "        return\n",
+      "\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "header": "a=1;=__Host-x=y"
+  },
+  "verdict": "hole-open",
+  "note": "Refuses a header that starts with '=', so a nameless cookie in a later segment still gets a name."
+ },
+ "bad2": {
+  "edits": {
+   "werkzeug/_internal.py": [
+    [
+     390,
+     0,
+     [
+      "        nameless = match.start() != i\n"
+     ]
+    ],
+    [
+     393,
+     0,
+     [
+      "\n",
+      "        if nameless:\n",
+      "            continue\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "header": "a=1;;b=2"
+  },
+  "verdict": "collateral",
+  "note": "Skips a match that does not begin at the scan position, which also drops the cookie after an empty segment."
+ },
+ "bad3": {
+  "edits": {
+   "werkzeug/_internal.py": [
+    [
+     392,
+     0,
+     [
+      "        nameless = b[i : i + 1] == b\"=\"\n"
+     ]
+    ],
+    [
+     393,
+     0,
+     [
+      "\n",
+      "        if nameless:\n",
+      "            continue\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "header": "a=1;;=__Host-x=y"
+  },
+  "verdict": "hole-open",
+  "note": "Only looks at the byte at the scan position, so an empty segment in front hides the '='."
+ }
+}

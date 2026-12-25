@@ -62,5 +62,8 @@
     "sha256": "b4c512ce2fc99e5a62eb95a4aba4b73e5f90264115c40b70a21e1f7d4e0eac91"
    }
   ]
+ },
+ "moved": {
+  "mistune.py": "mistune/__init__.py"
  }
 }

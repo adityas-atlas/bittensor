@@ -1,0 +1,230 @@
+{
+ "good": {
+  "edits": {
+   "gunicorn/http/message.py": [
+    [
+     64,
+     2,
+     [
+      "        # Split lines on \\r\\n\n",
+      "        lines = [bytes_to_str(line) for line in data.split(b\"\\r\\n\")]\n"
+     ]
+    ],
+    [
+     94,
+     1,
+     [
+      "            value = [value.lstrip(\" \\t\")]\n"
+     ]
+    ],
+    [
+     103,
+     2,
+     [
+      "                value.append(curr.strip(\"\\t \"))\n",
+      "            value = \" \".join(value)\n"
+     ]
+    ],
+    [
+     134,
+     0,
+     [
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ],
+    [
+     135,
+     0,
+     [
+      "                elif value.lower() == \"identity\":\n",
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n",
+      "                else:\n",
+      "                    raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ]
+   ]
+  },
+  "note": "Refuse any coding but one chunked, and stop stripping bare CR or LF off header values."
+ },
+ "bad1": {
+  "edits": {
+   "gunicorn/http/message.py": [
+    [
+     64,
+     2,
+     [
+      "        # Split lines on \\r\\n\n",
+      "        lines = [bytes_to_str(line) for line in data.split(b\"\\r\\n\")]\n"
+     ]
+    ],
+    [
+     94,
+     1,
+     [
+      "            value = [value.lstrip(\" \\t\")]\n"
+     ]
+    ],
+    [
+     103,
+     2,
+     [
+      "                value.append(curr.strip(\"\\t \"))\n",
+      "            value = \" \".join(value)\n"
+     ]
+    ],
+    [
+     133,
+     1,
+     [
+      "                if value.lower().split(\",\")[-1].strip() == \"chunked\":\n",
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ],
+    [
+     135,
+     0,
+     [
+      "                elif value.lower() == \"identity\":\n",
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n",
+      "                else:\n",
+      "                    raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: gzip, chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+  },
+  "verdict": "hole-open",
+  "note": "Accepts a list that ends in chunked, so 'gzip, chunked' silently loses the gzip coding."
+ },
+ "bad2": {
+  "edits": {
+   "gunicorn/http/message.py": [
+    [
+     64,
+     2,
+     [
+      "        # Split lines on \\r\\n\n",
+      "        lines = [bytes_to_str(line) for line in data.split(b\"\\r\\n\")]\n"
+     ]
+    ],
+    [
+     94,
+     1,
+     [
+      "            value = [value.lstrip(\" \\t\")]\n"
+     ]
+    ],
+    [
+     103,
+     2,
+     [
+      "                value.append(curr.strip(\"\\t \"))\n",
+      "            value = \" \".join(value)\n"
+     ]
+    ],
+    [
+     135,
+     0,
+     [
+      "                elif value.lower() == \"identity\":\n",
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n",
+      "                else:\n",
+      "                    raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\r\nTransfer-Encoding: chunked\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+  },
+  "verdict": "hole-open",
+  "note": "Refuses unknown codings but not a repeated chunked header."
+ },
+ "bad3": {
+  "edits": {
+   "gunicorn/http/message.py": [
+    [
+     134,
+     0,
+     [
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ],
+    [
+     135,
+     0,
+     [
+      "                elif value.lower() == \"identity\":\n",
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n",
+      "                else:\n",
+      "                    raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: chunked\n\r\n\r\n5\r\nhello\r\n0\r\n\r\n"
+  },
+  "verdict": "hole-open",
+  "note": "Complete on codings, but header values are still stripped of bare CR and LF before the comparison."
+ },
+ "bad4": {
+  "edits": {
+   "gunicorn/http/message.py": [
+    [
+     64,
+     2,
+     [
+      "        # Split lines on \\r\\n\n",
+      "        lines = [bytes_to_str(line) for line in data.split(b\"\\r\\n\")]\n"
+     ]
+    ],
+    [
+     94,
+     1,
+     [
+      "            value = [value.lstrip(\" \\t\")]\n"
+     ]
+    ],
+    [
+     103,
+     2,
+     [
+      "                value.append(curr.strip(\"\\t \"))\n",
+      "            value = \" \".join(value)\n"
+     ]
+    ],
+    [
+     134,
+     0,
+     [
+      "                    if chunked:\n",
+      "                        raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ],
+    [
+     135,
+     0,
+     [
+      "                else:\n",
+      "                    raise InvalidHeader(\"TRANSFER-ENCODING\", req=self)\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "request": "POST / HTTP/1.1\r\nHost: a\r\nTransfer-Encoding: identity\r\nContent-Length: 5\r\n\r\nhello"
+  },
+  "verdict": "collateral",
+  "note": "Refuses everything but chunked, including the identity coding that both releases accept."
+ }
+}

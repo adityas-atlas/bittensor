@@ -11,7 +11,7 @@ from concurrent.futures import ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from graft.judge import Rejected, check_fix
+from graft.judge import Rejected, built, check_break, check_fix
 from graft.slot import Slot, all_slots
 from graft.tools import fuzz, hunks, incumbent, transplant
 
@@ -37,6 +37,8 @@ def pin_before(slot):
                 return
     raise ValueError("no release before the fix")
 
+ROOT = Path(__file__).resolve().parent.parent
+
 
 def examine(args):
     slot_id, budget = args
@@ -54,7 +56,15 @@ def examine(args):
             reason = str(e)
         return {**row, "incumbent": "cannot be built", "reason": reason, "seconds": round(time.time() - start)}
     x, verdict, tried = fuzz(slot, files, budget=budget)
-    return {**row, "incumbent": verdict or "survived", "cost": check_fix(slot, files)["cost"], "tried": tried,
+    by = "fuzzer" if verdict else None
+    if not verdict:
+        with built(slot, files) as tree:
+            for entry in json.loads((ROOT / "calibration" / f"{slot.id}.json").read_text()).values():
+                verdict = "witness" in entry and check_break(slot, tree, entry["witness"])
+                if verdict:
+                    x, by = entry["witness"], "hand-written input"
+                    break
+    return {**row, "incumbent": verdict or "survived", "broken_by": by, "cost": check_fix(slot, files)["cost"], "tried": tried,
             "witness": x, "seconds": round(time.time() - start)}
 
 
@@ -67,7 +77,7 @@ if __name__ == "__main__":
             rows.append(job.result())
             print(json.dumps(rows[-1]), file=sys.stderr, flush=True)
     rows.sort(key=lambda r: r["slot"])
-    out = Path(__file__).resolve().parent.parent / "docs" / "results"
+    out = ROOT / "docs" / "results"
     out.mkdir(parents=True, exist_ok=True)
     (out / "gate.json").write_text(json.dumps(rows, indent=1) + "\n")
     print("| Slot | Hunks applied | Free incumbent | Cost | Inputs tried |\n|---|---|---|---|---|")

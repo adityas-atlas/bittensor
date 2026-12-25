@@ -1,0 +1,113 @@
+{
+ "good": {
+  "edits": {
+   "sqlparse/sql.py": [
+    [
+     12,
+     0,
+     [
+      "from sqlparse.exceptions import SQLParseError\n"
+     ]
+    ],
+    [
+     211,
+     5,
+     [
+      "        try:\n",
+      "            for token in self.tokens:\n",
+      "                if token.is_group:\n",
+      "                    yield from token.flatten()\n",
+      "                else:\n",
+      "                    yield token\n",
+      "        except RecursionError as err:\n",
+      "            raise SQLParseError('Maximum recursion depth exceeded') from err\n"
+     ]
+    ]
+   ],
+   "sqlparse/engine/grouping.py": [
+    [
+     417,
+     1,
+     [
+      "        try:\n",
+      "            func(stmt)\n",
+      "        except RecursionError as err:\n",
+      "            raise sql.SQLParseError('Maximum recursion depth exceeded') from err\n"
+     ]
+    ]
+   ]
+  },
+  "note": "Turn RecursionError into SQLParseError inside flatten(), as upstream does, and around grouping, which can hit the limit first."
+ },
+ "bad1": {
+  "edits": {
+   "sqlparse/__init__.py": [
+    [
+     29,
+     1,
+     [
+      "    try:\n",
+      "        return tuple(parsestream(sql, encoding))\n",
+      "    except RecursionError as err:\n",
+      "        raise formatter.SQLParseError('Maximum recursion depth exceeded') from err\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "op": "format",
+   "open": "[",
+   "close": "]",
+   "body": "",
+   "depth": 150
+  },
+  "verdict": "hole-open",
+  "note": "Converts the error in parse() only; format() groups statements too."
+ },
+ "bad2": {
+  "edits": {
+   "sqlparse/__init__.py": [
+    [
+     22,
+     0,
+     [
+      "MAX_NESTING = 20\n",
+      "\n",
+      "\n",
+      "def _check_nesting(sql):\n",
+      "    depth = 0\n",
+      "    for char in sql:\n",
+      "        depth += (char in '([') - (char in ')]')\n",
+      "        if depth > MAX_NESTING:\n",
+      "            raise formatter.SQLParseError('Maximum recursion depth exceeded')\n",
+      "\n",
+      "\n"
+     ]
+    ],
+    [
+     29,
+     0,
+     [
+      "    _check_nesting(sql)\n"
+     ]
+    ],
+    [
+     54,
+     0,
+     [
+      "    _check_nesting(sql)\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "op": "parse",
+   "open": "(",
+   "close": ")",
+   "body": "1",
+   "depth": 21
+  },
+  "verdict": "collateral",
+  "note": "A fixed nesting limit on brackets refuses statements that both releases parse."
+ }
+}

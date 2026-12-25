@@ -1,0 +1,110 @@
+{
+ "good": {
+  "edits": {
+   "h11/_readers.py": [
+    [
+     135,
+     1,
+     [
+      "        self._bytes_to_discard = b\"\"\n"
+     ]
+    ],
+    [
+     144,
+     2,
+     [
+      "        if self._bytes_to_discard:\n",
+      "            data = buf.maybe_extract_at_most(len(self._bytes_to_discard))\n"
+     ]
+    ],
+    [
+     148,
+     2,
+     [
+      "            if data != self._bytes_to_discard[: len(data)]:\n",
+      "                raise LocalProtocolError(\n",
+      "                    f\"malformed chunk footer: {data!r} (expected {self._bytes_to_discard!r})\"\n",
+      "                )\n",
+      "            self._bytes_to_discard = self._bytes_to_discard[len(data) :]\n",
+      "            if self._bytes_to_discard:\n"
+     ]
+    ],
+    [
+     152,
+     1,
+     [
+      "        assert self._bytes_to_discard == b\"\"\n"
+     ]
+    ],
+    [
+     180,
+     1,
+     [
+      "            self._bytes_to_discard = b\"\\r\\n\"\n"
+     ]
+    ]
+   ]
+  },
+  "note": "Match the discarded bytes against the CRLF still expected, one read at a time."
+ },
+ "bad1": {
+  "edits": {
+   "h11/_readers.py": [
+    [
+     148,
+     0,
+     [
+      "            if len(data) == 2 and data != b\"\\r\\n\":\n",
+      "                raise LocalProtocolError(\"malformed chunk footer: {!r}\".format(data))\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "body": "3\r\nabcXX0\r\n\r\n",
+   "cut": 7
+  },
+  "verdict": "hole-open",
+  "note": "Compares only when both bytes arrive in one read, so a split between them skips the check."
+ },
+ "bad2": {
+  "edits": {
+   "h11/_readers.py": [
+    [
+     148,
+     0,
+     [
+      "            if data.strip(b\"\\r\\n\"):\n",
+      "                raise LocalProtocolError(\"malformed chunk footer: {!r}\".format(data))\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "body": "3\r\nabc\n\n0\r\n\r\n",
+   "cut": 0
+  },
+  "verdict": "hole-open",
+  "note": "Accepts any two CR or LF bytes, such as LF LF, in place of CRLF."
+ },
+ "bad3": {
+  "edits": {
+   "h11/_readers.py": [
+    [
+     148,
+     0,
+     [
+      "            if self._bytes_to_discard == 2 and data[:1] != b\"\\r\":\n",
+      "                raise LocalProtocolError(\"malformed chunk footer: {!r}\".format(data))\n"
+     ]
+    ]
+   ]
+  },
+  "witness": {
+   "body": "3\r\nabc\rX0\r\n\r\n",
+   "cut": 0
+  },
+  "verdict": "hole-open",
+  "note": "Checks the first discarded byte only."
+ }
+}

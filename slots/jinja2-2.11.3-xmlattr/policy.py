@@ -3,7 +3,8 @@ from html.parser import HTMLParser
 
 
 def valid(x):
-    return (set(x) == {"attrs", "autospace"} and type(x["autospace"]) is bool
+    # An empty name is refused: upstream prints it as is, which is odd but not this advisory.
+    return (set(x) == {"attrs", "autospace"} and type(x["autospace"]) is bool and "" not in x["attrs"]
             and all(isinstance(v, (str, int, type(None))) for v in x["attrs"].values()))
 
 

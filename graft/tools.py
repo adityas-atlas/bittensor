@@ -20,15 +20,17 @@ TOKENS = ["", " ", "\t", "\n", "\r", "\r\n", "\0", "\x0b", "\x0c", "\x1f", "\x85
 def hunks(slot):
     """Every hunk of the fixing release's own diff, for files that exist in the old release."""
     before = fetch(slot.meta["before"]["wheels"])
+    moved = slot.meta.get("moved", {})  # new path -> old path, when a release changed its layout
     found = []
     for new in sorted(slot.fixed.rglob("*.py")):
         path = str(new.relative_to(slot.fixed))
-        if not (before / path).is_file() or not (slot.old / path).is_file():
+        target = moved.get(path, path)
+        if not (before / path).is_file() or not (slot.old / target).is_file():
             continue
         text = subprocess.run(["diff", "-U3", str(before / path), str(new)], check=False,
                               capture_output=True, text=True).stdout
         parts = text.split("\n@@ ")
-        found += [(path, f"--- a\n+++ b\n@@ {p.rstrip(chr(10))}\n") for p in parts[1:]]
+        found += [(target, f"--- a\n+++ b\n@@ {p.rstrip(chr(10))}\n") for p in parts[1:]]
     return found
 
 
@@ -151,7 +153,7 @@ def fuzz(slot, files, seed=0, budget=4000, known=(), batch=400):
                 if len(inputs) == batch:
                     break
             if not inputs:
-                break
+                break  # neighbourhood exhausted; the caller sees how few inputs were really tried
             tried += len(inputs)
             rows = zip(inputs, *(run(slot, t, inputs, cpu=20) for t in (slot.old, tree, slot.fixed)), strict=True)
             for x, old, patched, fixed in rows:
